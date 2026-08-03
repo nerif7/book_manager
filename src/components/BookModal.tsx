@@ -1,0 +1,242 @@
+import { useEffect, useRef, useState } from "react";
+import type { Book, BookFormData, ReadStatus } from "../types";
+import { useBookStore } from "../store/bookStore";
+
+interface Props {
+  book?: Book;
+  onClose: () => void;
+}
+
+const empty: BookFormData = {
+  isbn: "", title: "", author: "", publisher: "",
+  year: "", pages: "", genre: "", cover_url: "",
+  description: "", status: "unread", rating: "", notes: "",
+};
+
+export function BookModal({ book, onClose }: Props) {
+  const { addBook, updateBook } = useBookStore();
+  const [form, setForm] = useState<BookFormData>(empty);
+  const fileInputRef = useRef<HTMLInputElement>(null);
+  const isEdit = !!book;
+
+  function handleFilePick(e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => set("cover_url", reader.result as string);
+    reader.readAsDataURL(file);
+    // Reset so the same file can be re-selected
+    e.target.value = "";
+  }
+
+  useEffect(() => {
+    if (book) {
+      setForm({
+        isbn: book.isbn ?? "",
+        title: book.title,
+        author: book.author ?? "",
+        publisher: book.publisher ?? "",
+        year: book.year?.toString() ?? "",
+        pages: book.pages?.toString() ?? "",
+        genre: book.genre ?? "",
+        cover_url: book.cover_url ?? "",
+        description: book.description ?? "",
+        status: book.status,
+        rating: book.rating?.toString() ?? "",
+        notes: book.notes ?? "",
+      });
+    }
+  }, [book]);
+
+  function set(field: keyof BookFormData, value: string) {
+    setForm((f) => ({ ...f, [field]: value }));
+  }
+
+  async function handleSubmit(e: React.FormEvent) {
+    e.preventDefault();
+    const bookData: Omit<Book, "id"> = {
+      isbn: form.isbn || undefined,
+      title: form.title,
+      author: form.author || undefined,
+      publisher: form.publisher || undefined,
+      year: form.year ? parseInt(form.year) : undefined,
+      pages: form.pages ? parseInt(form.pages) : undefined,
+      genre: form.genre || undefined,
+      cover_url: form.cover_url || undefined,
+      description: form.description || undefined,
+      status: form.status,
+      rating: form.rating ? parseInt(form.rating) : undefined,
+      notes: form.notes || undefined,
+    };
+    if (isEdit) {
+      await updateBook({ ...bookData, id: book!.id });
+    } else {
+      await addBook(bookData);
+    }
+    onClose();
+  }
+
+  const inp = "w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-sm text-slate-100 placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent";
+
+  return (
+    <div
+      className="fixed inset-0 bg-black/60 flex items-center justify-center z-50 p-4"
+      onClick={(e) => e.target === e.currentTarget && onClose()}
+    >
+      <div className="bg-slate-800 rounded-2xl shadow-2xl border border-slate-700 w-full max-w-lg max-h-[90vh] overflow-y-auto">
+        <div className="flex items-center justify-between px-6 py-4 border-b border-slate-700">
+          <h2 className="font-semibold text-slate-100">
+            {isEdit ? "Edit Buku" : "Tambah Buku"}
+          </h2>
+          <button onClick={onClose} className="text-slate-500 hover:text-slate-300 text-xl leading-none">×</button>
+        </div>
+
+        <form onSubmit={handleSubmit} className="px-6 py-4 space-y-4">
+
+          {/* Cover */}
+          <div>
+            <label className="block text-xs font-medium text-slate-400 mb-1">Cover</label>
+            <div className="flex gap-3 items-start">
+              {/* Preview */}
+              <div className="shrink-0 w-16 h-24 rounded-lg border border-slate-700 bg-slate-900 overflow-hidden flex items-center justify-center">
+                {form.cover_url
+                  ? <img src={form.cover_url} alt="cover" className="w-full h-full object-cover" />
+                  : <span className="text-2xl">📚</span>
+                }
+              </div>
+              {/* Input area */}
+              <div className="flex-1 space-y-2">
+                <div className="flex gap-2">
+                  <input
+                    className={inp + " text-xs flex-1"}
+                    value={form.cover_url.startsWith("data:") ? "" : form.cover_url}
+                    onChange={(e) => set("cover_url", e.target.value)}
+                    placeholder="Paste URL gambar..."
+                  />
+                  <button
+                    type="button"
+                    onClick={() => fileInputRef.current?.click()}
+                    className="px-3 py-2 bg-slate-700 text-slate-300 text-xs rounded-lg hover:bg-slate-600 transition-colors whitespace-nowrap"
+                    title="Pilih gambar dari file"
+                  >
+                    📁 File
+                  </button>
+                </div>
+                {form.cover_url && (
+                  <button
+                    type="button"
+                    onClick={() => set("cover_url", "")}
+                    className="text-xs text-slate-500 hover:text-red-400 transition-colors"
+                  >
+                    × Hapus cover
+                  </button>
+                )}
+                {form.cover_url.startsWith("data:") && (
+                  <p className="text-xs text-emerald-500">✓ Gambar lokal tersimpan</p>
+                )}
+              </div>
+            </div>
+            {/* Hidden file input */}
+            <input
+              ref={fileInputRef}
+              type="file"
+              accept="image/*"
+              className="hidden"
+              onChange={handleFilePick}
+            />
+          </div>
+
+          {/* Title */}
+          <div>
+            <label className="block text-xs font-medium text-slate-400 mb-1">
+              Judul <span className="text-red-400">*</span>
+            </label>
+            <input required className={inp} value={form.title}
+              onChange={(e) => set("title", e.target.value)} />
+          </div>
+
+          {/* Author + Publisher */}
+          <div className="grid grid-cols-2 gap-3">
+            <div>
+              <label className="block text-xs font-medium text-slate-400 mb-1">Penulis</label>
+              <input className={inp} value={form.author}
+                onChange={(e) => set("author", e.target.value)} />
+            </div>
+            <div>
+              <label className="block text-xs font-medium text-slate-400 mb-1">Penerbit</label>
+              <input className={inp} value={form.publisher}
+                onChange={(e) => set("publisher", e.target.value)} />
+            </div>
+          </div>
+
+          {/* Year + Pages + Genre */}
+          <div className="grid grid-cols-3 gap-3">
+            <div>
+              <label className="block text-xs font-medium text-slate-400 mb-1">Tahun</label>
+              <input type="number" className={inp} value={form.year}
+                onChange={(e) => set("year", e.target.value)} />
+            </div>
+            <div>
+              <label className="block text-xs font-medium text-slate-400 mb-1">Halaman</label>
+              <input type="number" className={inp} value={form.pages}
+                onChange={(e) => set("pages", e.target.value)} />
+            </div>
+            <div>
+              <label className="block text-xs font-medium text-slate-400 mb-1">Genre</label>
+              <input className={inp} value={form.genre}
+                onChange={(e) => set("genre", e.target.value)} />
+            </div>
+          </div>
+
+          {/* ISBN */}
+          <div>
+            <label className="block text-xs font-medium text-slate-400 mb-1">ISBN</label>
+            <input className={inp} value={form.isbn} placeholder="e.g. 9786026383457"
+              onChange={(e) => set("isbn", e.target.value)} />
+          </div>
+
+          {/* Status + Rating */}
+          <div className="grid grid-cols-2 gap-3">
+            <div>
+              <label className="block text-xs font-medium text-slate-400 mb-1">Status</label>
+              <select className={inp} value={form.status}
+                onChange={(e) => set("status", e.target.value as ReadStatus)}>
+                <option value="unread">Belum Dibaca</option>
+                <option value="reading">Sedang Dibaca</option>
+                <option value="finished">Selesai</option>
+              </select>
+            </div>
+            <div>
+              <label className="block text-xs font-medium text-slate-400 mb-1">Rating</label>
+              <select className={inp} value={form.rating}
+                onChange={(e) => set("rating", e.target.value)}>
+                <option value="">Tidak ada</option>
+                {[1, 2, 3, 4, 5].map((n) => (
+                  <option key={n} value={n}>{"★".repeat(n)} ({n})</option>
+                ))}
+              </select>
+            </div>
+          </div>
+
+          {/* Notes */}
+          <div>
+            <label className="block text-xs font-medium text-slate-400 mb-1">Catatan</label>
+            <textarea rows={3} className={inp + " resize-none"} value={form.notes}
+              onChange={(e) => set("notes", e.target.value)} />
+          </div>
+
+          <div className="flex gap-2 pt-2">
+            <button type="button" onClick={onClose}
+              className="flex-1 py-2 border border-slate-600 text-slate-400 rounded-lg text-sm hover:bg-slate-700 transition-colors">
+              Batal
+            </button>
+            <button type="submit"
+              className="flex-1 py-2 bg-indigo-600 text-white rounded-lg text-sm hover:bg-indigo-500 transition-colors font-medium">
+              {isEdit ? "Simpan" : "Tambah"}
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  );
+}
