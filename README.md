@@ -1,98 +1,148 @@
 # 📚 Book Manager
 
-Aplikasi desktop untuk mengelola koleksi buku pribadi: catat buku yang kamu punya, status bacanya, rating, dan catatan. Semua data disimpan lokal di file SQLite, tanpa server dan tanpa akun.
+A desktop app for managing a personal book collection, built with series in mind (light novels, manga). Track what you own, reading status, ratings and notes, and see your progress through each series. All data stays local in a SQLite file: no server, no account.
 
-Dibangun dengan **Tauri 2** (backend Rust) dan **React + TypeScript** (frontend), jadi ringan dan installer-nya kecil.
+Built with **Tauri 2** (Rust backend) and **React + TypeScript** (frontend), so it's lightweight and the installer is small.
 
-## Fitur
+> The app's interface is in Indonesian.
 
-- **Tambah, edit, dan hapus buku** lewat form: judul, penulis, penerbit, tahun, halaman, genre, ISBN, status, rating, dan catatan.
-- **Cover buku** dari URL gambar atau file gambar di komputer.
-- **Status baca**: Belum Dibaca, Sedang Dibaca, atau Selesai.
-- **Rating** 1–5 bintang.
-- **Pencarian** berdasarkan judul, penulis, atau genre.
-- **Filter** berdasarkan status.
-- **Urutkan** berdasarkan tanggal ditambah, judul, penulis, atau rating (naik/turun).
-- **Tampilan list dan grid** (grid menonjolkan cover).
-- **Statistik singkat**: total buku, jumlah per status, dan persentase selesai.
+## Features
+
+**Collection**
+- **Add, edit and delete books** through a form: title, series, volume, author, publisher, year, pages, genre, ISBN, status, rating and notes.
+- **Cover images** from an image URL or a local image file.
+- **Reading status**: Unread, Reading or Finished.
+- **Rating** from 1 to 5 stars.
+- **Quick stats**: total books, count per status and percentage finished.
+
+**Series & volumes**
+- **Series and volume are filled in automatically from the title.** For example, typing `Sword Art Online 012 Alicization Uniting` fills in the series *Sword Art Online* and volume *12*. You can change them if the guess is wrong.
+- **Series name suggestions** while typing, so one series doesn't get split by different capitalization.
+- **Series view**: each series is a card with reading progress (e.g. "3/11 finished") and volume numbers colored by status.
+- **Click a series card** to open a grid of just that series, with every volume sorted by number.
+- **"+ Vol. N" button** to add the next volume. Series, volume number, author, publisher and genre are copied from the latest volume.
+- Decimal volumes such as `4.5` are supported.
+
+**Finding & sorting**
+- **Search** by title, series, author or genre.
+- **Filter** by status, including inside a single series.
+- **Sort** by date added, title, author, rating, or series & volume (ascending/descending).
+- **Three views**: list, grid and series.
 
 ## Tech stack
 
-| Bagian | Teknologi |
+| Part | Technology |
 |---|---|
 | Desktop shell | [Tauri 2](https://tauri.app/) |
-| Backend | Rust + [rusqlite](https://github.com/rusqlite/rusqlite) (SQLite bundled) |
+| Backend | Rust, [rusqlite](https://github.com/rusqlite/rusqlite) (bundled SQLite), [regex](https://docs.rs/regex) |
 | Frontend | React 19, TypeScript, Vite |
 | Styling | Tailwind CSS v4 |
 | State | Zustand |
 
-## Prasyarat
+## Prerequisites
 
-- [Node.js](https://nodejs.org/) versi LTS
+- [Node.js](https://nodejs.org/) (LTS)
 - [Rust](https://www.rust-lang.org/tools/install) (via `rustup`)
-- Prasyarat Tauri untuk sistem operasimu. Di Windows: **Microsoft C++ Build Tools** dan **WebView2** (WebView2 sudah terpasang di Windows 10/11). Panduan lengkap: <https://tauri.app/start/prerequisites/>
+- Tauri's prerequisites for your OS. On Windows: **Microsoft C++ Build Tools** and **WebView2** (WebView2 is preinstalled on Windows 10/11). Full guide: <https://tauri.app/start/prerequisites/>
 
-## Menjalankan untuk development
+## Development
 
 ```bash
 npm install
 npm run tauri dev
 ```
 
-Perintah ini menjalankan Vite (port 1420) dan membuka jendela aplikasi dengan hot reload untuk frontend. Perubahan di kode Rust akan memicu rebuild otomatis.
+This starts Vite (port 1420) and opens the app window with hot reload for the frontend. Changes to Rust code trigger an automatic rebuild.
 
-## Build installer
+Quick checks without opening the app:
+
+```bash
+npx tsc --noEmit        # TypeScript type check
+npm run build           # build the frontend
+cd src-tauri && cargo check
+```
+
+## Building the installer
 
 ```bash
 npm run tauri build
 ```
 
-Installer Windows (NSIS, mode instalasi per-user) akan berada di:
+The Windows installer (NSIS, per-user install) ends up in:
 
 ```
 src-tauri/target/release/bundle/nsis/
 ```
 
-## Lokasi data
+## Data
 
-Database disimpan di file `books.db`, di **folder yang sama dengan file `.exe` aplikasi**. Kalau folder itu tidak bisa ditentukan, aplikasi memakai folder app data milik user.
+### Database location
 
-- Saat development (`npm run tauri dev`): `src-tauri/target/debug/books.db`
-- Setelah diinstal: di folder instalasi aplikasi
+The database is a file named `books.db` stored **in the same folder as the app's `.exe`**. If that folder can't be determined, the app falls back to the user's app data folder.
 
-Untuk **backup**, cukup salin file `books.db`. Catatan: cover yang dipilih dari file disimpan di dalam database, jadi ukuran `books.db` bisa cukup besar.
+- During development (`npm run tauri dev`): `src-tauri/target/debug/books.db`
+- When installed: the app's install folder
 
-## Struktur proyek
+The `target/` folder is in `.gitignore`, so the database is never committed.
+
+### Backup
+
+Copy `books.db` while the app is closed. Covers picked from local files are stored inside the database, so the file can get fairly large.
+
+### Schema updates (migrations)
+
+When a newer version of the app opens the database for the first time, it updates the schema automatically. The schema version is stored in `PRAGMA user_version`.
+
+| Version | Change |
+|---|---|
+| 0 | Initial schema |
+| 1 | Adds `series` and `volume` columns. Existing books get their series and volume filled in from their titles; titles themselves are not changed. |
+
+**Back up `books.db` before opening a version that brings a migration.** A migrated database still works with older versions of the app, which simply ignore the new columns.
+
+## Project structure
 
 ```
 book_manager/
-├── src/                      # Frontend React
-│   ├── App.tsx               # Layout utama
-│   ├── types.ts              # Tipe data Book dkk.
-│   ├── components/           # BookCard, BookGridCard, BookModal, Toolbar, StatsBar, StatusBadge
-│   └── store/bookStore.ts    # State (Zustand), filter & sort
-└── src-tauri/                # Backend Rust
+├── src/                         # React frontend
+│   ├── App.tsx                  # Main layout & view switching
+│   ├── types.ts                 # Book and related types
+│   ├── components/
+│   │   ├── Toolbar.tsx          # Search, add, filter, sort, view switcher
+│   │   ├── BookCard.tsx         # List view card
+│   │   ├── BookGridCard.tsx     # Grid view card ("Vol. N" label)
+│   │   ├── SeriesView.tsx       # All series
+│   │   ├── SeriesDetail.tsx     # Grid of a single series
+│   │   ├── BookModal.tsx        # Add/edit form
+│   │   ├── StatsBar.tsx
+│   │   └── StatusBadge.tsx
+│   ├── lib/series.ts            # Series & volume detection from titles (form autofill)
+│   └── store/bookStore.ts       # State (Zustand), filtering & sorting
+└── src-tauri/                   # Rust backend
     ├── src/
-    │   ├── lib.rs            # Setup app & lokasi database
-    │   ├── db.rs             # Inisialisasi schema SQLite
-    │   ├── models.rs         # Struct Book
-    │   └── commands.rs       # Command Tauri: get/add/update/delete + validasi
+    │   ├── lib.rs               # App setup & database location
+    │   ├── db.rs                # Schema & migrations
+    │   ├── series.rs            # Series & volume detection from titles (migration)
+    │   ├── models.rs            # Book struct
+    │   └── commands.rs          # Tauri commands + validation
     └── tauri.conf.json
 ```
 
-Frontend memanggil backend lewat `invoke()` dari `@tauri-apps/api`:
+The frontend calls the backend through `invoke()` from `@tauri-apps/api`:
 
-| Command | Fungsi |
+| Command | Purpose |
 |---|---|
-| `get_books` | Ambil semua buku (terbaru dulu) |
-| `add_book` | Tambah buku, mengembalikan data lengkap dari DB |
-| `update_book` | Ubah buku, mengembalikan data lengkap dari DB |
-| `delete_book` | Hapus buku berdasarkan id |
+| `get_books` | Fetch all books (newest first) |
+| `add_book` | Add a book; returns the full row from the database |
+| `update_book` | Update a book; returns the full row from the database |
+| `delete_book` | Delete a book by id |
+
+The backend validates data before saving: a title is required, the status must be valid, ratings are 1–5, and pages and volume can't be negative. Series names are matched to the spelling already in the database.
 
 ## Roadmap
 
-Rencana fitur dan log keputusan teknis ada di [`CLAUDE.md`](./CLAUDE.md). Rencana berikutnya antara lain export/import CSV/JSON, statistik genre, sort berdasarkan tahun, dan penyimpanan cover sebagai file terpisah.
+The feature plan, technical decisions and development log are in [`CLAUDE.md`](./CLAUDE.md) (Indonesian). Next up: backup/export/import (JSON/CSV), genre stats, sorting by year, and storing covers as separate files.
 
-## IDE yang disarankan
+## Recommended IDE
 
-[VS Code](https://code.visualstudio.com/) dengan ekstensi [Tauri](https://marketplace.visualstudio.com/items?itemName=tauri-apps.tauri-vscode) dan [rust-analyzer](https://marketplace.visualstudio.com/items?itemName=rust-lang.rust-analyzer).
+[VS Code](https://code.visualstudio.com/) with the [Tauri](https://marketplace.visualstudio.com/items?itemName=tauri-apps.tauri-vscode) and [rust-analyzer](https://marketplace.visualstudio.com/items?itemName=rust-lang.rust-analyzer) extensions.

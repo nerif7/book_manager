@@ -1,7 +1,9 @@
 # Book Manager — Project Log
 
 ## Tujuan
-Aplikasi desktop PC untuk mengelola koleksi buku pribadi.
+Aplikasi desktop PC untuk mengelola koleksi buku pribadi. Koleksi utama: light novel & manga terbitan Indonesia (m&c!, Phoenix Gramedia Indonesia, Haru), jadi fitur seri & volume adalah inti aplikasi.
+
+Repo: <https://github.com/nerif7/book_manager> · Folder kerja lokal: `E:\Private_project\book_manager` (Windows)
 
 ---
 
@@ -32,12 +34,18 @@ Aplikasi desktop PC untuk mengelola koleksi buku pribadi.
 - [x] Rating bintang (1–5)
 - [x] Catatan/review per buku
 - [~] Statistik koleksi — sudah: total, per status, % selesai. Belum: genre terbanyak
-- [~] Sort — sudah: tanggal ditambah / judul / penulis / rating. Belum: tahun
+- [~] Sort — sudah: tanggal ditambah / judul / penulis / rating / seri & volume. Belum: tahun
+- [x] Seri & volume (lihat Progress 2026-12-14)
 
 ### Phase 3 (nice to have)
 - [ ] Export koleksi ke CSV/JSON
 - [ ] Import dari CSV
-- [ ] Dark mode
+- [x] ~~Dark mode~~ — UI memang sudah gelap dari awal
+
+### Berikutnya (prioritas)
+1. Backup / export (JSON + CSV) dan import — data masih hanya di satu file `books.db`
+2. Statistik genre & sort berdasarkan tahun (sisa Phase 2)
+3. Cover dari file disimpan sebagai file terpisah (bukan base64 di DB)
 
 ---
 
@@ -47,7 +55,7 @@ Semua pendekatan lookup otomatis (ISBN, Gramedia URL scraping, PerpusNas) sudah 
 
 Alasan: Gramedia `productDetailMeta` tidak konsisten — buku tertentu punya DETAIL block di description, banyak lainnya (LN/manga) tidak. Tidak ada field publisher/tahun/halaman yang konsisten.
 
-Form fields: Cover URL, Judul*, Penulis, Penerbit, Tahun, Halaman, Genre, ISBN, Status, Rating, Catatan.
+Form fields: Cover (URL atau file), Judul*, Seri, Volume, Penulis, Penerbit, Tahun, Halaman, Genre, ISBN, Status, Rating, Catatan.
 
 ---
 
@@ -56,7 +64,7 @@ Form fields: Cover URL, Judul*, Penulis, Penerbit, Tahun, Halaman, Genre, ISBN, 
 ```
 book_manager/
 ├── src/                      # React frontend
-│   ├── App.tsx               # Layout utama, banner error, list/grid
+│   ├── App.tsx               # Layout utama, banner error, pilih tampilan list/grid/seri/detail seri
 │   ├── types.ts              # Book, BookFormData, ReadStatus, SortKey
 │   ├── components/           # BookCard, BookGridCard, BookModal, Toolbar, StatsBar, StatusBadge
 │   ├── components/SeriesView.tsx  # Tampilan per seri + tombol "+ Vol. N"
@@ -129,22 +137,46 @@ CREATE TABLE books (
 - [x] ISBN lookup: panjang debugging, akhirnya pakai Gramedia URL paste + Google Books (lihat bagian ISBN Lookup)
 - [x] Gramedia product page scraping: ✅ `gramedia_product.rs` parse `productDetailMeta` dari `__NEXT_DATA__`
 - [x] BookModal: field "URL Gramedia" (kotak kuning) untuk buku Indonesia, ISBN field untuk buku internasional
+- (Catatan belakangan: semua lookup di atas kemudian dihapus, lihat "Keputusan: Input Manual". Bagian "ISBN Lookup" yang dirujuk sudah tidak ada.)
 
 ### 2026-12-14
-- [x] Repo lokal (`E:\Private_project\book_manager`) disambungkan ke `origin/main` — isinya identik dengan GitHub
-- [x] Fix: `add_book` / `update_book` sekarang mengembalikan baris lengkap dari DB (termasuk `created_at`), sehingga sort "Tanggal Ditambah" langsung benar tanpa reload
-- [x] Fix: validasi di Rust (judul wajib, status hanya `unread|reading|finished`, rating 1–5, halaman ≥ 0); `update_book` error kalau id tidak ditemukan
-- [x] Fix: error handling di store — gagal muat/hapus tampil sebagai banner, gagal simpan tampil di form (modal tidak tertutup), tombol simpan dicegah double-submit
-- [x] Fix: kartu tidak lagi menampilkan "0" saat halaman/tahun bernilai 0
-- [x] Fix: parsing `created_at` SQLite diperlakukan sebagai UTC
+Review repo + perbandingan dengan folder lokal: identik. Folder lokal di-`git init` dan disambungkan ke `origin/main`.
+
+**`7dd7634` — Perbaikan bug & README**
+- [x] `add_book` / `update_book` mengembalikan baris lengkap dari DB (termasuk `created_at`), sehingga sort "Tanggal Ditambah" langsung benar tanpa reload
+- [x] Validasi di Rust: judul wajib, status hanya `unread|reading|finished`, rating 1–5, halaman ≥ 0; `update_book` error kalau id tidak ditemukan
+- [x] Error handling di store: gagal muat/hapus → banner, gagal simpan → pesan di form (modal tidak tertutup), cegah double-submit
+- [x] Kartu tidak lagi menampilkan "0" yang berdiri sendiri; `created_at` SQLite dibaca sebagai UTC
 - [x] README.md ditulis ulang (sebelumnya template Tauri)
 
-- [x] Fitur seri & volume: kolom `series`/`volume` + migrasi v1 (51/56 buku terdeteksi otomatis, 11 seri), tampilan "Seri", sort "Seri & Volume", badge "Vol. N", isian otomatis seri/volume dari judul di form, saran nama seri, tombol "+ Vol. N" (isi seri, volume, penulis, penerbit, genre dari volume terakhir)
+**`8dfddca` — Fitur seri & volume**
+- [x] Kolom `series` + `volume` lewat migrasi v1, pertama kali memakai `PRAGMA user_version`
+- [x] Isi otomatis data lama dari judul: 51/56 buku → 11 seri, tanpa salah kelompok. 5 buku tanpa seri: 5 Centimeters per Second, Frieren Prelude, I want to eat your pancreas, Rascal Does Not Dream of Bunny Girl Senpai, Wee!!!
+- [x] Form: field Seri (datalist nama seri yang ada) + Volume; isian otomatis dari judul selama field belum diubah manual
+- [x] Tampilan "Seri", sort "Seri & Volume", badge "Vol. N" di kartu list, tombol "+ Vol. N" (isi seri, volume, penulis, penerbit, genre dari volume terakhir)
+- [x] Backend menyamakan penulisan nama seri dengan yang sudah ada (case-insensitive)
 - Keputusan: "Classroom of the Elite" dan "Classroom of the Elite - 2nd Year" = 2 seri terpisah (penomoran volume mulai dari 1 lagi)
-- [x] Toolbar ditata ulang jadi 2 baris (cari + tambah | filter, sort, tampilan); pencarian juga mencocokkan nama seri
-- [x] Tampilan Seri: klik kartu seri → grid khusus seri itu (`SeriesDetail.tsx`: header progres, "+ Vol. N", ikut filter status, "← Semua seri"). Klik nomor volume tetap = edit buku. Ganti mode tampilan = kembali ke daftar seri
-- [x] Grid card menampilkan label "Vol. N" di cover; pesan kosong dibedakan antara "belum ada buku" dan "tidak ada yang cocok dengan filter"
-- Deteksi seri ada di dua tempat (`series.rs` untuk migrasi, `lib/series.ts` untuk form) — harus diubah bersamaan
+
+**`2c68c67` — Toolbar & detail seri**
+- [x] Toolbar 2 baris: (cari + tambah) | (filter status, sort, tampilan rata kanan); pencarian juga mencocokkan nama seri
+- [x] Klik kartu seri → `SeriesDetail.tsx`: header progres, "+ Vol. N", grid volume urut nomor, ikut filter status, "← Semua seri". Klik nomor volume tetap = edit buku. Ganti mode tampilan = kembali ke daftar seri
+- [x] Grid card menampilkan label "Vol. N" di cover
+- [x] Pesan kosong dibedakan: "belum ada buku" vs "tidak ada yang cocok dengan pencarian atau filter"
+
+**Dokumentasi**
+- [x] README.md diterjemahkan ke bahasa Inggris dan diperbarui (fitur seri, data & migrasi, struktur); CLAUDE.md dirapikan
+
+---
+
+## Panduan Kerja (untuk Claude & developer)
+
+- **Bahasa**: UI dan CLAUDE.md dalam Bahasa Indonesia; README.md dalam bahasa Inggris.
+- **Database dev**: `src-tauri/target/debug/books.db` (folder yang sama dengan `.exe` dev). Backup dulu sebelum menjalankan versi yang membawa migrasi.
+- **Migrasi schema**: tambah blok `if version < N { ... }` di `db.rs` → `migrate`, dalam transaksi. Jangan ubah `CREATE TABLE` v0. Uji migrasi terhadap salinan DB asli, termasuk menjalankannya dua kali.
+- **Deteksi seri** ada di dua tempat yang harus selalu sama: `src-tauri/src/series.rs` (migrasi) dan `src/lib/series.ts` (form). Pola yang dikenali: `Vol. N`, `Volume N`, `Ep. N`, atau angka 1–3 digit (boleh desimal) setelah nama seri yang diikuti spasi, `:`, `-`, atau akhir judul. Unit test ada di `series.rs`.
+- **Cek sebelum commit**: `npx tsc --noEmit`, `npm run build`, `cargo check` / `cargo test` di `src-tauri`, lalu coba `npm run tauri dev`.
+- **Line ending**: file di repo disimpan LF (kecuali yang lama). Peringatan "LF will be replaced by CRLF" di Windows aman diabaikan.
+- **Data koleksi yang perlu dirapikan manual** (tidak memengaruhi fitur): ISBN "Sword Art Online 003" diawali spasi; 3 "ISBN" 9 digit (`512402026`, `512502028`, `512402028`) sepertinya kode produk Gramedia; typo "Run Trough" di Eighty Six Ep. 2 & 3; "Rascal Does Not Dream of Bunny Girl Senpai" perlu diisi Seri + Volume 1 secara manual.
 
 ## Catatan Teknis / TODO
 - Cover dari file disimpan sebagai data URL base64 di kolom `cover_url` → DB cepat membengkak. Pertimbangkan simpan file ke app data dir dan simpan path-nya saja.
