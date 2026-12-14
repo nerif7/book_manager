@@ -187,7 +187,24 @@ The backend validates data before saving: a title is required, the status must b
 
 ## Roadmap
 
-The feature plan, technical decisions and development log are in [`CLAUDE.md`](./CLAUDE.md) (Indonesian). Next up: genre per series & genre stats, sorting by year, and storing covers as separate files.
+The full feature plan, technical decisions and development log are in [`CLAUDE.md`](./CLAUDE.md) (Indonesian). Nothing is scheduled yet; these are the ideas on the list:
+
+**On hold**
+- Genre per series and genre stats
+- Sorting by year
+- Description/synopsis field in the form
+- Storing covers as local files (not needed yet: all covers are URLs; would protect against dead links and keep the database small if many covers come from local files)
+
+**Ideas**
+- App identity: a proper name instead of `tauri-app`, an icon, and a visible version number
+- Automatic daily backup when the app starts
+- Wishlist / ownership status (owned, wishlist, lent out) with "next volume not owned yet" on series cards
+- Detection of missing volumes in a series
+- Purchase date and price, with spending stats
+- Reading start/finish dates, books finished per year and a yearly reading goal
+- GitHub Actions running the tests on every push
+- GitHub Releases with a built `.exe` per version
+- Keyboard shortcuts (`Ctrl+N`, `/`, `Esc`)
 
 ## Recommended IDE
 

@@ -42,10 +42,32 @@ Repo: <https://github.com/nerif7/book_manager> · Folder kerja lokal: `E:\Privat
 - [x] Import dari JSON atau backup `.db` + pulihkan dari backup (import CSV sengaja tidak dibuat: CSV hanya untuk Excel/Sheets)
 - [x] ~~Dark mode~~ — UI memang sudah gelap dari awal
 
-### Berikutnya (prioritas)
-1. Isi genre per seri (genre masih kosong di semua buku) → baru statistik genre berguna
-2. Sort berdasarkan tahun (sisa Phase 2)
-3. Cover dari file disimpan sebagai file terpisah (bukan base64 di DB); format export perlu ikut dipikirkan
+### Status per 2026-12-14
+Aplikasi dianggap cukup lengkap untuk dipakai sehari-hari. Rencana berikutnya **belum diprioritaskan** — dipakai dulu beberapa waktu, lalu dibahas lagi.
+
+### Ditunda (keputusan user, 2026-12-14)
+- **Genre per seri & statistik genre** — genre masih kosong di semua buku. Ide: isi sekali per seri, berlaku ke semua volumenya.
+- **Sort berdasarkan tahun** — manfaatnya kecil: hampir semua buku terbit 2024–2026.
+- **Field deskripsi/sinopsis di form** — kolom `description` sudah ada di DB.
+- **Cover sebagai file lokal** — belum ada masalah: semua 56 cover masih URL (DB 36 KB). Bengkak hanya terjadi untuk cover dari file (base64 ≈ +33% ukuran gambar, mis. 56 × 300 KB ≈ 22 MB, ikut tersalin di setiap backup). Ambil lagi kalau ada URL cover yang mati atau cover dari file mulai sering dipakai. Perlu ikut dipikirkan: folder `covers/` di backup, pulihkan, dan export.
+
+### Rencana & ide (dibahas lain waktu)
+Cepat & langsung terasa:
+1. **Identitas aplikasi** — exe masih `tauri-app.exe`, ikon bawaan Tauri, header "My Book Collection" vs folder "Personal Library". Samakan nama (mis. "Personal Library"), ganti ikon, tampilkan nomor versi di aplikasi.
+2. **Backup otomatis harian** — saat aplikasi dibuka, kalau belum ada backup hari ini, buat otomatis; simpan ±7 backup harian terakhir.
+
+Fitur untuk koleksi LN:
+3. **Wishlist / status kepemilikan** — Punya / Wishlist / Dipinjamkan (ke siapa). Kartu seri bisa menampilkan "Vol. 7 belum punya"; "+ Vol. N" bisa langsung ke wishlist. Butuh migrasi schema v2.
+4. **Deteksi volume yang terlewat** — mis. punya Vol. 1–3 & 5 → tandai Vol. 4.
+5. **Tanggal beli & harga** — statistik pengeluaran per bulan/tahun.
+6. **Tanggal mulai & selesai baca** — statistik buku selesai per tahun, target baca tahunan.
+
+Teknis:
+7. **GitHub Actions** — `cargo test` + `npx tsc --noEmit` otomatis setiap push (runner Linux butuh `libwebkit2gtk-4.1-dev` dkk.).
+8. **GitHub Releases** — exe hasil build per versi diunggah, ada riwayat & bisa kembali ke versi lama.
+9. **Shortcut keyboard** — `Ctrl+N` tambah buku, `/` cari, `Esc` tutup form.
+
+Usulan urutan kalau dilanjutkan: 1 → 2 → 3.
 
 ---
 
@@ -193,9 +215,14 @@ Review repo + perbandingan dengan folder lokal: identik. Folder lokal di-`git in
 - [x] Beda yang dijelaskan di UI: pulihkan = kembali persis ke isi backup; import = hanya menambah/memperbarui, tidak menghapus
 - [x] Diuji: 12 unit test + DB asli (backup → hapus semua → pulihkan = identik termasuk id) + DB v0 asli dari awal proyek (56 buku, 51 otomatis punya seri)
 
+- Commit (bersama "Hapus dari form edit" di bawah): `bc7e055`
+
 **Hapus dari form edit** (user: hapus hanya ada di tampilan list, mudah terlewat)
 - [x] Tombol "🗑️ Hapus" di kiri bawah form edit (tidak muncul saat tambah buku); klik pertama → "Yakin hapus?" (merah), batal sendiri setelah 4 detik; klik kedua → hapus & tutup form
 - [x] `deleteBook` di store sekarang mengembalikan `true/false`, supaya form tetap terbuka dan menampilkan pesan kalau penghapusan gagal
+
+**Dokumentasi rencana**
+- [x] Prioritas lama (genre, sort tahun, deskripsi, cover lokal) ditandai ditunda beserta alasannya; 9 ide baru dicatat di "Rencana & ide"
 
 ---
 
@@ -216,5 +243,6 @@ Review repo + perbandingan dengan folder lokal: identik. Folder lokal di-`git in
 ## Catatan Teknis / TODO
 - Cover dari file disimpan sebagai data URL base64 di kolom `cover_url` → DB cepat membengkak. Pertimbangkan simpan file ke app data dir dan simpan path-nya saja.
 - Lokasi `books.db` saat ini di folder yang sama dengan `.exe` (fallback ke app data dir). Aman untuk install NSIS `currentUser`, tapi gagal di Program Files. Kalau dipindah, perlu migrasi file lama.
-- Field `description` ada di schema & tipe tetapi belum ada di form.
+- Field `description` ada di schema & tipe tetapi belum ada di form (ditunda).
+- Nama paket/exe masih `tauri-app` (lihat Rencana & ide no. 1).
 - `csp: null` di `tauri.conf.json` — set CSP kalau nanti memuat konten luar.
