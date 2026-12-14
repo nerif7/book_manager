@@ -1,4 +1,7 @@
 import { useEffect, useState } from "react";
+import { DataMenu, type Notice } from "./components/DataMenu";
+import { ImportDialog } from "./components/ImportDialog";
+import type { ImportPreview } from "./lib/dataApi";
 import type { Book, BookFormData } from "./types";
 import { useBookStore, useFilteredBooks } from "./store/bookStore";
 import { BookCard } from "./components/BookCard";
@@ -16,6 +19,15 @@ export default function App() {
   const [editBook, setEditBook] = useState<Book | undefined>();
   const [preset, setPreset] = useState<Partial<BookFormData> | undefined>();
   const [viewMode, setViewMode] = useState<ViewMode>("list");
+  const [notice, setNotice] = useState<Notice | null>(null);
+  const [importPreview, setImportPreview] = useState<ImportPreview | null>(null);
+
+  // Notifikasi sukses hilang sendiri; error tetap sampai ditutup.
+  useEffect(() => {
+    if (notice?.kind !== "success") return;
+    const t = setTimeout(() => setNotice(null), 6000);
+    return () => clearTimeout(t);
+  }, [notice]);
   // Seri yang sedang dibuka di tampilan Seri (null = daftar semua seri).
   const [openSeries, setOpenSeries] = useState<string | null>(null);
 
@@ -47,8 +59,9 @@ export default function App() {
 
   return (
     <div className="min-h-screen bg-slate-950 text-slate-100">
-      <header className="bg-slate-900 border-b border-slate-800 px-6 py-4 shadow-lg">
+      <header className="bg-slate-900 border-b border-slate-800 px-6 py-4 shadow-lg flex items-center justify-between gap-4">
         <h1 className="text-xl font-bold text-indigo-400">My Book Collection</h1>
+        <DataMenu onNotice={setNotice} onImportPreview={setImportPreview} />
       </header>
 
       <main className="max-w-4xl mx-auto px-4 py-6">
@@ -102,6 +115,35 @@ export default function App() {
           </div>
         )}
       </main>
+
+      {importPreview && (
+        <ImportDialog
+          preview={importPreview}
+          onClose={() => setImportPreview(null)}
+          onDone={(r) => {
+            setImportPreview(null);
+            fetchBooks();
+            setNotice({
+              kind: "success",
+              text: `Import selesai: ${r.added} ditambah, ${r.updated} diperbarui, ${r.skipped} dilewati.`,
+            });
+          }}
+        />
+      )}
+
+      {notice && (
+        <div
+          role="status"
+          className={`fixed bottom-4 right-4 z-50 max-w-sm flex items-start gap-3 rounded-lg px-4 py-3 text-sm shadow-2xl border ${
+            notice.kind === "success"
+              ? "bg-emerald-950 border-emerald-800 text-emerald-200"
+              : "bg-red-950 border-red-800 text-red-200"
+          }`}
+        >
+          <span className="break-all">{notice.text}</span>
+          <button onClick={() => setNotice(null)} className="opacity-70 hover:opacity-100 leading-none" title="Tutup">×</button>
+        </div>
+      )}
 
       {modalOpen && (
         <BookModal book={editBook} preset={preset} onClose={() => setModalOpen(false)} />

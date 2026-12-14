@@ -23,6 +23,13 @@ Built with **Tauri 2** (Rust backend) and **React + TypeScript** (frontend), so 
 - **"+ Vol. N" button** to add the next volume. Series, volume number, author, publisher and genre are copied from the latest volume.
 - Decimal volumes such as `4.5` are supported.
 
+**Backup, export & import** (the *Data* menu in the header)
+- **Back up now**: copies the database into a `backup/` folder next to `books.db`. The 5 most recent manual backups are kept.
+- **Automatic backups** before every schema migration and before every import. These are never deleted automatically.
+- **Export JSON**: the complete collection; can be imported again.
+- **Export CSV**: for Excel or Google Sheets (UTF-8, comma-separated). Not meant for re-importing.
+- **Import JSON**: shows a summary first (new / identical / different), then lets you add only new books or also overwrite the ones that differ. Books are matched by ISBN, or by title when the ISBN is empty, so importing the same file twice never creates duplicates.
+
 **Finding & sorting**
 - **Search** by title, series, author or genre.
 - **Filter** by status, including inside a single series.
@@ -34,7 +41,7 @@ Built with **Tauri 2** (Rust backend) and **React + TypeScript** (frontend), so 
 | Part | Technology |
 |---|---|
 | Desktop shell | [Tauri 2](https://tauri.app/) |
-| Backend | Rust, [rusqlite](https://github.com/rusqlite/rusqlite) (bundled SQLite), [regex](https://docs.rs/regex) |
+| Backend | Rust, [rusqlite](https://github.com/rusqlite/rusqlite) (bundled SQLite), [regex](https://docs.rs/regex), [tauri-plugin-dialog](https://v2.tauri.app/plugin/dialog/) |
 | Frontend | React 19, TypeScript, Vite |
 | Styling | Tailwind CSS v4 |
 | State | Zustand |
@@ -59,7 +66,14 @@ Quick checks without opening the app:
 ```bash
 npx tsc --noEmit        # TypeScript type check
 npm run build           # build the frontend
-cd src-tauri && cargo check
+cd src-tauri && cargo check && cargo test
+```
+
+To run the export/import round-trip test against a real database (it works on a copy):
+
+```bash
+cd src-tauri
+BOOK_MANAGER_TEST_DB=/path/to/books.db cargo test -- --ignored --nocapture
 ```
 
 ## Building the installer
@@ -87,7 +101,21 @@ The `target/` folder is in `.gitignore`, so the database is never committed.
 
 ### Backup
 
-Copy `books.db` while the app is closed. Covers picked from local files are stored inside the database, so the file can get fairly large.
+Use **Data → Back up now**, or copy `books.db` while the app is closed. Backups go to a `backup/` folder next to `books.db`:
+
+| File | Created | Kept |
+|---|---|---|
+| `books_<date>.db` | *Back up now* | The 5 most recent |
+| `sebelum-migrasi-v<N>_<date>.db` | Automatically, before a schema migration | Always |
+| `sebelum-import_<date>.db` | Automatically, before an import | Always |
+
+To restore, close the app and copy a backup over `books.db`.
+
+Covers picked from local files are stored inside the database, so the file (and its backups) can get fairly large.
+
+### Export format
+
+JSON exports contain `app`, `format_version` (currently 1), `schema_version`, `exported_at`, `book_count` and `books` (every column of the `books` table). Files from a newer `format_version` are refused with a request to update the app.
 
 ### Schema updates (migrations)
 
@@ -98,7 +126,7 @@ When a newer version of the app opens the database for the first time, it update
 | 0 | Initial schema |
 | 1 | Adds `series` and `volume` columns. Existing books get their series and volume filled in from their titles; titles themselves are not changed. |
 
-**Back up `books.db` before opening a version that brings a migration.** A migrated database still works with older versions of the app, which simply ignore the new columns.
+The app makes a backup automatically before migrating (see above). A migrated database still works with older versions of the app, which simply ignore the new columns.
 
 ## Project structure
 
@@ -109,6 +137,8 @@ book_manager/
 │   ├── types.ts                 # Book and related types
 │   ├── components/
 │   │   ├── Toolbar.tsx          # Search, add, filter, sort, view switcher
+│   │   ├── DataMenu.tsx         # Backup / export / import menu
+│   │   ├── ImportDialog.tsx     # Import summary & options
 │   │   ├── BookCard.tsx         # List view card
 │   │   ├── BookGridCard.tsx     # Grid view card ("Vol. N" label)
 │   │   ├── SeriesView.tsx       # All series
@@ -117,11 +147,13 @@ book_manager/
 │   │   ├── StatsBar.tsx
 │   │   └── StatusBadge.tsx
 │   ├── lib/series.ts            # Series & volume detection from titles (form autofill)
+│   ├── lib/dataApi.ts           # Backup / export / import commands
 │   └── store/bookStore.ts       # State (Zustand), filtering & sorting
 └── src-tauri/                   # Rust backend
     ├── src/
     │   ├── lib.rs               # App setup & database location
-    │   ├── db.rs                # Schema & migrations
+    │   ├── db.rs                # Schema, migrations, backup before migrating
+    │   ├── data.rs              # Backup, export (JSON/CSV), import (JSON) + tests
     │   ├── series.rs            # Series & volume detection from titles (migration)
     │   ├── models.rs            # Book struct
     │   └── commands.rs          # Tauri commands + validation
@@ -136,12 +168,17 @@ The frontend calls the backend through `invoke()` from `@tauri-apps/api`:
 | `add_book` | Add a book; returns the full row from the database |
 | `update_book` | Update a book; returns the full row from the database |
 | `delete_book` | Delete a book by id |
+| `backup_db` | Back up the database; returns the backup's path |
+| `open_backup_folder` | Open the backup folder in Explorer |
+| `export_books` | Save dialog, then write JSON or CSV; returns the path or `null` if cancelled |
+| `preview_import` | Open dialog, then summarize what an import would do (changes nothing) |
+| `apply_import` | Import a previewed file; returns counts and the automatic backup's path |
 
 The backend validates data before saving: a title is required, the status must be valid, ratings are 1–5, and pages and volume can't be negative. Series names are matched to the spelling already in the database.
 
 ## Roadmap
 
-The feature plan, technical decisions and development log are in [`CLAUDE.md`](./CLAUDE.md) (Indonesian). Next up: backup/export/import (JSON/CSV), genre stats, sorting by year, and storing covers as separate files.
+The feature plan, technical decisions and development log are in [`CLAUDE.md`](./CLAUDE.md) (Indonesian). Next up: genre per series & genre stats, sorting by year, and storing covers as separate files.
 
 ## Recommended IDE
 

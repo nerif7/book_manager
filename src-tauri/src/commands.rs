@@ -1,15 +1,21 @@
+use crate::data::{self, ImportPreview, ImportResult};
 use crate::models::Book;
 use rusqlite::{params, Connection, OptionalExtension, Row};
+use std::path::PathBuf;
 use std::sync::Mutex;
-use tauri::State;
+use tauri::{AppHandle, State};
+use tauri_plugin_dialog::DialogExt;
+use tauri_plugin_opener::OpenerExt;
 
 pub struct DbState(pub Mutex<Connection>);
+/// Lokasi file `books.db` (untuk backup).
+pub struct DbPath(pub PathBuf);
 
-const SELECT_COLUMNS: &str = "SELECT id, isbn, title, author, publisher, year, pages, genre, cover_url, description, status, rating, notes, created_at, updated_at, series, volume FROM books";
+pub(crate) const SELECT_COLUMNS: &str = "SELECT id, isbn, title, author, publisher, year, pages, genre, cover_url, description, status, rating, notes, created_at, updated_at, series, volume FROM books";
 
 const VALID_STATUSES: [&str; 3] = ["unread", "reading", "finished"];
 
-fn row_to_book(row: &Row) -> rusqlite::Result<Book> {
+pub(crate) fn row_to_book(row: &Row) -> rusqlite::Result<Book> {
     Ok(Book {
         id: row.get(0)?,
         isbn: row.get(1)?,
@@ -42,7 +48,7 @@ fn get_book_by_id(conn: &Connection, id: i64) -> Result<Book, String> {
 
 /// Validasi data sebelum disimpan. Mengembalikan pesan error dalam Bahasa Indonesia
 /// supaya bisa langsung ditampilkan di UI.
-fn validate(book: &Book) -> Result<(), String> {
+pub(crate) fn validate(book: &Book) -> Result<(), String> {
     if book.title.trim().is_empty() {
         return Err("Judul tidak boleh kosong.".into());
     }
@@ -69,7 +75,7 @@ fn validate(book: &Book) -> Result<(), String> {
 
 /// Rapikan nama seri: kosong -> None, dan kalau seri yang sama sudah ada dengan
 /// huruf besar/kecil berbeda, pakai penulisan yang sudah ada supaya tidak terpecah.
-fn normalize_series(conn: &Connection, book: &mut Book) -> Result<(), String> {
+pub(crate) fn normalize_series(conn: &Connection, book: &mut Book) -> Result<(), String> {
     let trimmed = book.series.as_deref().map(str::trim).unwrap_or("");
     if trimmed.is_empty() {
         book.series = None;
@@ -159,4 +165,83 @@ pub fn delete_book(id: i64, state: State<DbState>) -> Result<(), String> {
     conn.execute("DELETE FROM books WHERE id=?1", params![id])
         .map_err(|e| e.to_string())?;
     Ok(())
+}
+
+// ---------------------------------------------------------------- backup / export / import
+
+/// Backup manual ke folder `backup/` di sebelah `books.db`. Mengembalikan path file backup.
+#[tauri::command]
+pub fn backup_db(state: State<DbState>, path: State<DbPath>) -> Result<String, String> {
+    let conn = state.0.lock().map_err(|e| e.to_string())?;
+    let dest = data::backup_manual(&conn, &path.0)?;
+    Ok(dest.to_string_lossy().to_string())
+}
+
+#[tauri::command]
+pub fn open_backup_folder(app: AppHandle, path: State<DbPath>) -> Result<(), String> {
+    let dir = data::backup_dir(&path.0);
+    std::fs::create_dir_all(&dir).map_err(|e| e.to_string())?;
+    app.opener()
+        .open_path(dir.to_string_lossy().to_string(), None::<&str>)
+        .map_err(|e| e.to_string())
+}
+
+/// Export ke JSON (`format = "json"`, bisa di-import balik) atau CSV (`"csv"`, untuk Excel).
+/// Mengembalikan path file, atau `None` kalau user membatalkan dialog.
+/// Async supaya dialog tidak memblokir thread utama.
+#[tauri::command]
+pub async fn export_books(app: AppHandle, state: State<'_, DbState>, format: String) -> Result<Option<String>, String> {
+    let (content, date) = {
+        let conn = state.0.lock().map_err(|e| e.to_string())?;
+        let content = match format.as_str() {
+            "json" => data::export_json(&conn)?,
+            "csv" => data::export_csv(&conn)?,
+            other => return Err(format!("Format export tidak dikenal: {other}")),
+        };
+        (content, data::local_time(&conn, "%Y-%m-%d")?)
+    };
+    let (label, ext) = if format == "json" { ("JSON", "json") } else { ("CSV", "csv") };
+
+    let Some(file) = app
+        .dialog()
+        .file()
+        .set_title("Simpan export koleksi")
+        .add_filter(label, &[ext])
+        .set_file_name(format!("koleksi-buku_{date}.{ext}"))
+        .blocking_save_file()
+    else {
+        return Ok(None);
+    };
+    let dest = file.into_path().map_err(|e| e.to_string())?;
+    std::fs::write(&dest, content).map_err(|e| format!("Gagal menyimpan file: {e}"))?;
+    Ok(Some(dest.to_string_lossy().to_string()))
+}
+
+/// Pilih file JSON lalu hitung apa yang akan terjadi, tanpa mengubah database.
+#[tauri::command]
+pub async fn preview_import(app: AppHandle, state: State<'_, DbState>) -> Result<Option<ImportPreview>, String> {
+    let Some(file) = app
+        .dialog()
+        .file()
+        .set_title("Pilih file export Book Manager")
+        .add_filter("JSON", &["json"])
+        .blocking_pick_file()
+    else {
+        return Ok(None);
+    };
+    let path = file.into_path().map_err(|e| e.to_string())?;
+    let conn = state.0.lock().map_err(|e| e.to_string())?;
+    data::preview_import(&conn, &path).map(Some)
+}
+
+/// Jalankan import dari file yang sudah di-preview. Backup otomatis dibuat dulu.
+#[tauri::command]
+pub fn apply_import(
+    file_path: String,
+    update_changed: bool,
+    state: State<DbState>,
+    path: State<DbPath>,
+) -> Result<ImportResult, String> {
+    let mut conn = state.0.lock().map_err(|e| e.to_string())?;
+    data::apply_import(&mut conn, &path.0, std::path::Path::new(&file_path), update_changed)
 }

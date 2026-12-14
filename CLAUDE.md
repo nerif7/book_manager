@@ -38,14 +38,14 @@ Repo: <https://github.com/nerif7/book_manager> · Folder kerja lokal: `E:\Privat
 - [x] Seri & volume (lihat Progress 2026-12-14)
 
 ### Phase 3 (nice to have)
-- [ ] Export koleksi ke CSV/JSON
-- [ ] Import dari CSV
+- [x] Export koleksi ke JSON & CSV + backup (lihat Progress 2026-12-14)
+- [x] Import dari JSON (import CSV sengaja tidak dibuat: CSV hanya untuk Excel/Sheets)
 - [x] ~~Dark mode~~ — UI memang sudah gelap dari awal
 
 ### Berikutnya (prioritas)
-1. Backup / export (JSON + CSV) dan import — data masih hanya di satu file `books.db`
-2. Statistik genre & sort berdasarkan tahun (sisa Phase 2)
-3. Cover dari file disimpan sebagai file terpisah (bukan base64 di DB)
+1. Isi genre per seri (genre masih kosong di semua buku) → baru statistik genre berguna
+2. Sort berdasarkan tahun (sisa Phase 2)
+3. Cover dari file disimpan sebagai file terpisah (bukan base64 di DB); format export perlu ikut dipikirkan
 
 ---
 
@@ -69,16 +69,19 @@ book_manager/
 │   ├── components/           # BookCard, BookGridCard, BookModal, Toolbar, StatsBar, StatusBadge
 │   ├── components/SeriesView.tsx  # Tampilan per seri + tombol "+ Vol. N"
 │   ├── components/SeriesDetail.tsx  # Grid satu seri (dibuka dari SeriesView)
+│   ├── components/DataMenu.tsx, ImportDialog.tsx  # Menu Data (backup/export/import) & ringkasan import
 │   ├── lib/series.ts         # Deteksi seri/volume dari judul (kembar dengan series.rs)
+│   ├── lib/dataApi.ts        # Pembungkus command backup/export/import
 │   └── store/bookStore.ts    # Zustand store + useFilteredBooks (filter & sort di client)
 ├── src-tauri/                # Rust backend
 │   ├── src/
 │   │   ├── main.rs
 │   │   ├── lib.rs            # Setup app, lokasi DB, registrasi command
 │   │   ├── models.rs         # struct Book
-│   │   ├── db.rs             # init_db + migrasi schema (PRAGMA user_version)
+│   │   ├── db.rs             # init_db + migrasi schema (PRAGMA user_version) + backup sebelum migrasi
+│   │   ├── data.rs           # Backup (VACUUM INTO), export JSON/CSV, import JSON + tes
 │   │   ├── series.rs         # Deteksi seri/volume dari judul (dipakai migrasi v1)
-│   │   └── commands.rs       # get_books / add_book / update_book / delete_book + validasi
+│   │   └── commands.rs       # CRUD + validasi + backup_db / open_backup_folder / export_books / preview_import / apply_import
 │   └── tauri.conf.json
 ├── README.md
 └── CLAUDE.md
@@ -174,6 +177,14 @@ Review repo + perbandingan dengan folder lokal: identik. Folder lokal di-`git in
 - [x] "Classroom of The Elite 02/03" → "Classroom of the Elite 02/03" (konsisten dengan volume lain)
 - 3 kode Gramedia 9 digit di kolom ISBN dibiarkan (keputusan user)
 
+**Backup, export & import** (menu "Data" di header)
+- [x] Backup manual → `backup/books_<tanggal>.db` di sebelah `books.db`, simpan 5 terakhir; tombol buka folder backup
+- [x] Backup otomatis sebelum migrasi (`sebelum-migrasi-v<N>_…`) dan sebelum import (`sebelum-import_…`), tidak pernah dihapus otomatis
+- [x] Export JSON (lengkap, `format_version` 1) dan CSV (BOM UTF-8, koma, status dalam Bahasa Indonesia, cover base64 diganti "(gambar lokal)")
+- [x] Import JSON: ringkasan dulu (baru / sama / berbeda / tidak valid), lalu pilih "tambah baru saja" atau "tambah + timpa yang berbeda". Dicocokkan lewat ISBN, lalu judul. `created_at` dari file ikut dipakai untuk buku baru
+- [x] Dialog file lewat `tauri-plugin-dialog` dari sisi Rust (command async), jadi tidak perlu permission tambahan di capabilities
+- [x] Diuji: 8 unit test di `data.rs` + round-trip dengan DB asli (56 buku identik setelah export → import ke DB kosong). Pertama kali `cargo check` seluruh app berhasil dijalankan di workspace Claude
+
 ---
 
 ## Panduan Kerja (untuk Claude & developer)
@@ -182,7 +193,9 @@ Review repo + perbandingan dengan folder lokal: identik. Folder lokal di-`git in
 - **Database dev**: `src-tauri/target/debug/books.db` (folder yang sama dengan `.exe` dev). Backup dulu sebelum menjalankan versi yang membawa migrasi.
 - **Migrasi schema**: tambah blok `if version < N { ... }` di `db.rs` → `migrate`, dalam transaksi. Jangan ubah `CREATE TABLE` v0. Uji migrasi terhadap salinan DB asli, termasuk menjalankannya dua kali.
 - **Deteksi seri** ada di dua tempat yang harus selalu sama: `src-tauri/src/series.rs` (migrasi) dan `src/lib/series.ts` (form). Pola yang dikenali: `Vol. N`, `Volume N`, `Ep. N`, atau angka 1–3 digit (boleh desimal) setelah nama seri yang diikuti spasi, `:`, `-`, atau akhir judul. Unit test ada di `series.rs`.
-- **Cek sebelum commit**: `npx tsc --noEmit`, `npm run build`, `cargo check` / `cargo test` di `src-tauri`, lalu coba `npm run tauri dev`.
+- **Cek sebelum commit**: `npx tsc --noEmit`, `npm run build`, `cargo check` / `cargo test` di `src-tauri`, lalu coba `npm run tauri dev`. Uji dengan DB asli (pada salinan): `BOOK_MANAGER_TEST_DB=<path> cargo test -- --ignored --nocapture`.
+- **Backup**: folder `backup/` di sebelah `books.db`. Restore = tutup aplikasi, salin file backup menimpa `books.db`. Sebelum mengubah DB secara manual, pakai Data → Backup sekarang.
+- **Format export JSON**: kalau struktur file berubah, naikkan `EXPORT_FORMAT_VERSION` di `data.rs`; file dengan versi lebih tinggi ditolak oleh aplikasi versi lama.
 - **Line ending**: file di repo disimpan LF (kecuali yang lama). Peringatan "LF will be replaced by CRLF" di Windows aman diabaikan.
 - **Database standalone (dipakai sehari-hari)**: `E:\dist\Personal Library\books.db`, di sebelah `tauri-app.exe`. Update = timpa exe saja, jangan hapus folder. Ubah data hanya saat aplikasi tertutup, dan simpan salinan sebelumnya.
 - **Data di halaman Gramedia tidak selalu benar**: typo judul ("Run Trough") dan ilustrator ikut di kolom penulis ("Asato Asato/ Shirabii"). Cek ke sumber resmi sebelum menyalin.

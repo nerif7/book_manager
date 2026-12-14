@@ -1,10 +1,12 @@
+use crate::data::backup_with_prefix;
 use crate::series::parse_series;
 use rusqlite::{params, Connection, Result, Transaction};
 use std::collections::HashMap;
 use std::path::Path;
 
-// Versi schema tersimpan di `PRAGMA user_version`. Versi terbaru: 1.
-// Setiap perubahan schema = satu langkah baru di `migrate` (lihat contoh di sana).
+/// Versi schema terbaru (tersimpan di `PRAGMA user_version`).
+/// Setiap perubahan schema = naikkan angka ini + satu langkah baru di `migrate`.
+pub const SCHEMA_VERSION: i64 = 1;
 
 pub fn init_db(path: &Path) -> Result<Connection> {
     let mut conn = Connection::open(path)?;
@@ -29,8 +31,21 @@ pub fn init_db(path: &Path) -> Result<Connection> {
             updated_at  DATETIME DEFAULT CURRENT_TIMESTAMP
         );",
     )?;
+    backup_before_migration(&conn, path);
     migrate(&mut conn)?;
     Ok(conn)
+}
+
+/// Kalau database lama yang berisi data akan dimigrasi, salin dulu ke
+/// `backup/sebelum-migrasi-v<versi>_<tanggal>.db`. Gagal backup tidak menghentikan aplikasi.
+fn backup_before_migration(conn: &Connection, path: &Path) {
+    let version: i64 = conn.query_row("PRAGMA user_version", [], |r| r.get(0)).unwrap_or(SCHEMA_VERSION);
+    let count: i64 = conn.query_row("SELECT COUNT(*) FROM books", [], |r| r.get(0)).unwrap_or(0);
+    if version < SCHEMA_VERSION && count > 0 {
+        if let Err(e) = backup_with_prefix(conn, path, &format!("sebelum-migrasi-v{version}")) {
+            eprintln!("Backup sebelum migrasi gagal: {e}");
+        }
+    }
 }
 
 fn migrate(conn: &mut Connection) -> Result<()> {

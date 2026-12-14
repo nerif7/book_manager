@@ -1,9 +1,10 @@
 mod commands;
+mod data;
 mod db;
 mod models;
 mod series;
 
-use commands::DbState;
+use commands::{DbPath, DbState};
 use std::sync::Mutex;
 use tauri::Manager;
 
@@ -11,6 +12,7 @@ use tauri::Manager;
 pub fn run() {
     tauri::Builder::default()
         .plugin(tauri_plugin_opener::init())
+        .plugin(tauri_plugin_dialog::init())
         .setup(|app| {
             let db_dir = std::env::current_exe()
                 .ok()
@@ -22,6 +24,7 @@ pub fn run() {
             let db_path = db_dir.join("books.db");
             let conn = db::init_db(&db_path).expect("failed to initialize database");
             app.manage(DbState(Mutex::new(conn)));
+            app.manage(DbPath(db_path));
             Ok(())
         })
         .invoke_handler(tauri::generate_handler![
@@ -29,6 +32,11 @@ pub fn run() {
             commands::add_book,
             commands::update_book,
             commands::delete_book,
+            commands::backup_db,
+            commands::open_backup_folder,
+            commands::export_books,
+            commands::preview_import,
+            commands::apply_import,
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");
