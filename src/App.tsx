@@ -5,6 +5,7 @@ import { BookCard } from "./components/BookCard";
 import { BookGridCard } from "./components/BookGridCard";
 import { BookModal } from "./components/BookModal";
 import { SeriesView } from "./components/SeriesView";
+import { SeriesDetail } from "./components/SeriesDetail";
 import { StatsBar } from "./components/StatsBar";
 import { Toolbar, type ViewMode } from "./components/Toolbar";
 
@@ -15,6 +16,18 @@ export default function App() {
   const [editBook, setEditBook] = useState<Book | undefined>();
   const [preset, setPreset] = useState<Partial<BookFormData> | undefined>();
   const [viewMode, setViewMode] = useState<ViewMode>("list");
+  // Seri yang sedang dibuka di tampilan Seri (null = daftar semua seri).
+  const [openSeries, setOpenSeries] = useState<string | null>(null);
+
+  function changeView(v: ViewMode) {
+    setViewMode(v);
+    setOpenSeries(null);
+  }
+
+  function showSeries(name: string | null) {
+    setOpenSeries(name);
+    window.scrollTo({ top: 0 });
+  }
 
   useEffect(() => {
     fetchBooks();
@@ -46,17 +59,35 @@ export default function App() {
           </div>
         )}
         <StatsBar />
-        <Toolbar onAdd={() => openAdd()} viewMode={viewMode} onViewChange={setViewMode} />
+        <Toolbar onAdd={() => openAdd()} viewMode={viewMode} onViewChange={changeView} />
 
         {loading ? (
           <div className="text-center py-16 text-slate-500">Memuat koleksi...</div>
-        ) : books.length === 0 ? (
+        ) : viewMode === "series" && openSeries ? (
+          <SeriesDetail
+            name={openSeries}
+            allBooks={allBooks}
+            onBack={() => showSeries(null)}
+            onEdit={openEdit}
+            onAddNext={openAdd}
+          />
+        ) : allBooks.length === 0 ? (
           <div className="text-center py-16">
             <p className="text-4xl mb-3">📚</p>
             <p className="text-slate-500 text-sm">Belum ada buku. Klik "+ Tambah Buku" untuk mulai.</p>
           </div>
+        ) : books.length === 0 ? (
+          <div className="text-center py-16 text-slate-500 text-sm">
+            Tidak ada buku yang cocok dengan pencarian atau filter.
+          </div>
         ) : viewMode === "series" ? (
-          <SeriesView books={books} allBooks={allBooks} onEdit={openEdit} onAddNext={openAdd} />
+          <SeriesView
+            books={books}
+            allBooks={allBooks}
+            onEdit={openEdit}
+            onAddNext={openAdd}
+            onOpenSeries={showSeries}
+          />
         ) : viewMode === "list" ? (
           <div className="space-y-3">
             {books.map((book) => (

@@ -1,5 +1,6 @@
 import type { Book } from "../types";
 import { StatusBadge } from "./StatusBadge";
+import { formatVolume } from "../lib/series";
 
 interface Props {
   book: Book;
@@ -13,7 +14,12 @@ export function BookGridCard({ book, onEdit }: Props) {
       className="bg-slate-800 rounded-xl border border-slate-700/60 overflow-hidden hover:border-slate-500 hover:bg-slate-750 transition-all cursor-pointer group"
     >
       {/* Cover */}
-      <div className="aspect-[2/3] bg-slate-700 overflow-hidden">
+      <div className="relative aspect-[2/3] bg-slate-700 overflow-hidden">
+        {book.volume != null && (
+          <span className="absolute top-1.5 left-1.5 z-10 text-xs font-medium bg-slate-900/85 text-slate-100 px-1.5 py-0.5 rounded">
+            Vol. {formatVolume(book.volume)}
+          </span>
+        )}
         {book.cover_url ? (
           <img
             src={book.cover_url}

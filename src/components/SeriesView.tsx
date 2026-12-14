@@ -9,20 +9,22 @@ interface Props {
   allBooks: Book[];
   onEdit: (book: Book) => void;
   onAddNext: (preset: Partial<BookFormData>) => void;
+  /** Buka tampilan grid khusus satu seri. */
+  onOpenSeries: (name: string) => void;
 }
 
-interface SeriesGroup {
+export interface SeriesGroup {
   name: string;
   volumes: Book[];
 }
 
-const chipClass: Record<Book["status"], string> = {
+export const chipClass: Record<Book["status"], string> = {
   finished: "bg-emerald-600 text-white hover:bg-emerald-500",
   reading: "bg-blue-600 text-white hover:bg-blue-500",
   unread: "bg-slate-700 text-slate-300 hover:bg-slate-600",
 };
 
-const statusLabel: Record<Book["status"], string> = {
+export const statusLabel: Record<Book["status"], string> = {
   finished: "Selesai",
   reading: "Sedang dibaca",
   unread: "Belum dibaca",
@@ -48,7 +50,7 @@ function groupBySeries(allBooks: Book[], visible: Book[]): SeriesGroup[] {
   );
 }
 
-function nextVolumePreset(g: SeriesGroup): Partial<BookFormData> {
+export function nextVolumePreset(g: SeriesGroup): Partial<BookFormData> {
   const last = g.volumes[g.volumes.length - 1];
   const nextVol = Math.floor(last.volume ?? 0) + 1;
   return {
@@ -60,7 +62,7 @@ function nextVolumePreset(g: SeriesGroup): Partial<BookFormData> {
   };
 }
 
-export function SeriesView({ books, allBooks, onEdit, onAddNext }: Props) {
+export function SeriesView({ books, allBooks, onEdit, onAddNext, onOpenSeries }: Props) {
   const groups = groupBySeries(allBooks, books);
   const standalone = books.filter((b) => !b.series);
 
@@ -74,7 +76,15 @@ export function SeriesView({ books, allBooks, onEdit, onAddNext }: Props) {
             const last = g.volumes[g.volumes.length - 1];
             const cover = [...g.volumes].reverse().find((b) => b.cover_url)?.cover_url;
             return (
-              <div key={g.name} className="bg-slate-800 rounded-xl border border-slate-700/60 p-3 flex gap-3">
+              <div
+                key={g.name}
+                role="button"
+                tabIndex={0}
+                title={`Buka seri ${g.name}`}
+                onClick={() => onOpenSeries(g.name)}
+                onKeyDown={(e) => (e.key === "Enter" || e.key === " ") && (e.preventDefault(), onOpenSeries(g.name))}
+                className="bg-slate-800 rounded-xl border border-slate-700/60 p-3 flex gap-3 cursor-pointer hover:border-slate-500 hover:bg-slate-800/80 transition-all focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
+              >
                 <div className="shrink-0 w-14 h-20 rounded-md overflow-hidden bg-slate-700 flex items-center justify-center">
                   {cover ? (
                     <img src={cover} alt={g.name} className="w-full h-full object-cover" />
@@ -98,7 +108,8 @@ export function SeriesView({ books, allBooks, onEdit, onAddNext }: Props) {
                     <div className="h-1 bg-emerald-500 rounded" style={{ width: `${pct}%` }} />
                   </div>
 
-                  <div className="flex flex-wrap gap-1 mt-2">
+                  {/* Klik nomor volume = edit buku itu, bukan buka seri */}
+                  <div className="flex flex-wrap gap-1 mt-2" onClick={(e) => e.stopPropagation()} onKeyDown={(e) => e.stopPropagation()}>
                     {g.volumes.map((b) => (
                       <button
                         key={b.id}

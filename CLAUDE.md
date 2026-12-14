@@ -60,6 +60,7 @@ book_manager/
 │   ├── types.ts              # Book, BookFormData, ReadStatus, SortKey
 │   ├── components/           # BookCard, BookGridCard, BookModal, Toolbar, StatsBar, StatusBadge
 │   ├── components/SeriesView.tsx  # Tampilan per seri + tombol "+ Vol. N"
+│   ├── components/SeriesDetail.tsx  # Grid satu seri (dibuka dari SeriesView)
 │   ├── lib/series.ts         # Deteksi seri/volume dari judul (kembar dengan series.rs)
 │   └── store/bookStore.ts    # Zustand store + useFilteredBooks (filter & sort di client)
 ├── src-tauri/                # Rust backend
@@ -140,6 +141,9 @@ CREATE TABLE books (
 
 - [x] Fitur seri & volume: kolom `series`/`volume` + migrasi v1 (51/56 buku terdeteksi otomatis, 11 seri), tampilan "Seri", sort "Seri & Volume", badge "Vol. N", isian otomatis seri/volume dari judul di form, saran nama seri, tombol "+ Vol. N" (isi seri, volume, penulis, penerbit, genre dari volume terakhir)
 - Keputusan: "Classroom of the Elite" dan "Classroom of the Elite - 2nd Year" = 2 seri terpisah (penomoran volume mulai dari 1 lagi)
+- [x] Toolbar ditata ulang jadi 2 baris (cari + tambah | filter, sort, tampilan); pencarian juga mencocokkan nama seri
+- [x] Tampilan Seri: klik kartu seri → grid khusus seri itu (`SeriesDetail.tsx`: header progres, "+ Vol. N", ikut filter status, "← Semua seri"). Klik nomor volume tetap = edit buku. Ganti mode tampilan = kembali ke daftar seri
+- [x] Grid card menampilkan label "Vol. N" di cover; pesan kosong dibedakan antara "belum ada buku" dan "tidak ada yang cocok dengan filter"
 - Deteksi seri ada di dua tempat (`series.rs` untuk migrasi, `lib/series.ts` untuk form) — harus diubah bersamaan
 
 ## Catatan Teknis / TODO

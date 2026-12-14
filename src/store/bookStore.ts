@@ -93,6 +93,7 @@ export function useFilteredBooks() {
     const matchSearch =
       !q ||
       b.title.toLowerCase().includes(q) ||
+      (b.series ?? "").toLowerCase().includes(q) ||
       (b.author ?? "").toLowerCase().includes(q) ||
       (b.genre ?? "").toLowerCase().includes(q);
     return matchStatus && matchSearch;
