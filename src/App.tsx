@@ -1,30 +1,34 @@
 import { useEffect, useState } from "react";
-import type { Book } from "./types";
+import type { Book, BookFormData } from "./types";
 import { useBookStore, useFilteredBooks } from "./store/bookStore";
 import { BookCard } from "./components/BookCard";
 import { BookGridCard } from "./components/BookGridCard";
 import { BookModal } from "./components/BookModal";
+import { SeriesView } from "./components/SeriesView";
 import { StatsBar } from "./components/StatsBar";
 import { Toolbar, type ViewMode } from "./components/Toolbar";
 
 export default function App() {
-  const { fetchBooks, loading, error, clearError } = useBookStore();
+  const { fetchBooks, loading, error, clearError, books: allBooks } = useBookStore();
   const books = useFilteredBooks();
   const [modalOpen, setModalOpen] = useState(false);
   const [editBook, setEditBook] = useState<Book | undefined>();
+  const [preset, setPreset] = useState<Partial<BookFormData> | undefined>();
   const [viewMode, setViewMode] = useState<ViewMode>("list");
 
   useEffect(() => {
     fetchBooks();
   }, []);
 
-  function openAdd() {
+  function openAdd(initial?: Partial<BookFormData>) {
     setEditBook(undefined);
+    setPreset(initial);
     setModalOpen(true);
   }
 
   function openEdit(book: Book) {
     setEditBook(book);
+    setPreset(undefined);
     setModalOpen(true);
   }
 
@@ -42,7 +46,7 @@ export default function App() {
           </div>
         )}
         <StatsBar />
-        <Toolbar onAdd={openAdd} viewMode={viewMode} onViewChange={setViewMode} />
+        <Toolbar onAdd={() => openAdd()} viewMode={viewMode} onViewChange={setViewMode} />
 
         {loading ? (
           <div className="text-center py-16 text-slate-500">Memuat koleksi...</div>
@@ -51,6 +55,8 @@ export default function App() {
             <p className="text-4xl mb-3">📚</p>
             <p className="text-slate-500 text-sm">Belum ada buku. Klik "+ Tambah Buku" untuk mulai.</p>
           </div>
+        ) : viewMode === "series" ? (
+          <SeriesView books={books} allBooks={allBooks} onEdit={openEdit} onAddNext={openAdd} />
         ) : viewMode === "list" ? (
           <div className="space-y-3">
             {books.map((book) => (
@@ -67,7 +73,7 @@ export default function App() {
       </main>
 
       {modalOpen && (
-        <BookModal book={editBook} onClose={() => setModalOpen(false)} />
+        <BookModal book={editBook} preset={preset} onClose={() => setModalOpen(false)} />
       )}
     </div>
   );

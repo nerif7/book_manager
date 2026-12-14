@@ -15,6 +15,8 @@ pub struct Book {
     pub status: String,
     pub rating: Option<i32>,
     pub notes: Option<String>,
+    pub series: Option<String>,
+    pub volume: Option<f64>,
     pub created_at: Option<String>,
     pub updated_at: Option<String>,
 }

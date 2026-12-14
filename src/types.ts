@@ -14,6 +14,8 @@ export interface Book {
   status: ReadStatus;
   rating?: number;
   notes?: string;
+  series?: string;
+  volume?: number;
   created_at?: string;
   updated_at?: string;
 }
@@ -31,8 +33,10 @@ export interface BookFormData {
   status: ReadStatus;
   rating: string;
   notes: string;
+  series: string;
+  volume: string;
 }
 
-export type SortKey = "title" | "author" | "rating" | "created_at";
+export type SortKey = "title" | "author" | "rating" | "created_at" | "series";
 export type SortDirection = "asc" | "desc";
 

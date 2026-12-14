@@ -1,6 +1,7 @@
 mod commands;
 mod db;
 mod models;
+mod series;
 
 use commands::DbState;
 use std::sync::Mutex;

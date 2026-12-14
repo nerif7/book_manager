@@ -2,6 +2,7 @@ import { useState } from "react";
 import type { Book } from "../types";
 import { useBookStore } from "../store/bookStore";
 import { StatusBadge } from "./StatusBadge";
+import { formatVolume } from "../lib/series";
 
 interface Props {
   book: Book;
@@ -46,6 +47,11 @@ export function BookCard({ book, onEdit }: Props) {
         )}
 
         <div className="flex items-center gap-2 mt-1 flex-wrap">
+          {book.volume != null && (
+            <span className="text-xs bg-slate-700 text-slate-300 px-1.5 py-0.5 rounded" title={book.series}>
+              Vol. {formatVolume(book.volume)}
+            </span>
+          )}
           {book.year != null && <span className="text-xs text-slate-500">{book.year}</span>}
           {book.genre && (
             <span className="text-xs bg-indigo-900/40 text-indigo-400 px-1.5 py-0.5 rounded">

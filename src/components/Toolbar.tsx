@@ -13,9 +13,10 @@ const sortOptions: { value: SortKey; label: string }[] = [
   { value: "title",      label: "Judul" },
   { value: "author",     label: "Penulis" },
   { value: "rating",     label: "Rating" },
+  { value: "series",     label: "Seri & Volume" },
 ];
 
-export type ViewMode = "list" | "grid";
+export type ViewMode = "list" | "grid" | "series";
 
 interface Props {
   onAdd: () => void;
@@ -101,6 +102,17 @@ export function Toolbar({ onAdd, viewMode, onViewChange }: Props) {
           }`}
         >
           ⊞
+        </button>
+        <button
+          onClick={() => onViewChange("series")}
+          title="Tampilan per seri"
+          className={`px-2.5 py-1 rounded-md text-xs font-medium transition-colors ${
+            viewMode === "series"
+              ? "bg-slate-600 text-slate-100"
+              : "text-slate-500 hover:text-slate-300"
+          }`}
+        >
+          Seri
         </button>
       </div>
 

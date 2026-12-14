@@ -59,13 +59,16 @@ book_manager/
 │   ├── App.tsx               # Layout utama, banner error, list/grid
 │   ├── types.ts              # Book, BookFormData, ReadStatus, SortKey
 │   ├── components/           # BookCard, BookGridCard, BookModal, Toolbar, StatsBar, StatusBadge
+│   ├── components/SeriesView.tsx  # Tampilan per seri + tombol "+ Vol. N"
+│   ├── lib/series.ts         # Deteksi seri/volume dari judul (kembar dengan series.rs)
 │   └── store/bookStore.ts    # Zustand store + useFilteredBooks (filter & sort di client)
 ├── src-tauri/                # Rust backend
 │   ├── src/
 │   │   ├── main.rs
 │   │   ├── lib.rs            # Setup app, lokasi DB, registrasi command
 │   │   ├── models.rs         # struct Book
-│   │   ├── db.rs             # init_db (CREATE TABLE)
+│   │   ├── db.rs             # init_db + migrasi schema (PRAGMA user_version)
+│   │   ├── series.rs         # Deteksi seri/volume dari judul (dipakai migrasi v1)
 │   │   └── commands.rs       # get_books / add_book / update_book / delete_book + validasi
 │   └── tauri.conf.json
 ├── README.md
@@ -94,9 +97,17 @@ CREATE TABLE books (
   rating      INTEGER,                -- 1-5, nullable
   notes       TEXT,
   created_at  DATETIME DEFAULT CURRENT_TIMESTAMP,
-  updated_at  DATETIME DEFAULT CURRENT_TIMESTAMP
+  updated_at  DATETIME DEFAULT CURRENT_TIMESTAMP,
+  series      TEXT,                   -- v1: nama seri, nullable
+  volume      REAL                    -- v1: nomor volume (REAL supaya 4.5 bisa)
 );
 ```
+
+### Migrasi schema
+- Versi schema disimpan di `PRAGMA user_version` (lihat `src-tauri/src/db.rs` → `migrate`).
+- `CREATE TABLE` di `init_db` sengaja tetap bentuk v0; semua kolom baru lewat langkah migrasi, jadi DB lama & DB baru melewati jalur yang sama.
+- v1 (2026-12-14): tambah `series` + `volume`, index `(series COLLATE NOCASE, volume)`, isi otomatis dari judul via `series.rs`. `updated_at` tidak diubah oleh migrasi.
+- Perubahan schema berikutnya = tambah blok `if version < 2 { ... }`.
 
 ---
 
@@ -127,9 +138,12 @@ CREATE TABLE books (
 - [x] Fix: parsing `created_at` SQLite diperlakukan sebagai UTC
 - [x] README.md ditulis ulang (sebelumnya template Tauri)
 
+- [x] Fitur seri & volume: kolom `series`/`volume` + migrasi v1 (51/56 buku terdeteksi otomatis, 11 seri), tampilan "Seri", sort "Seri & Volume", badge "Vol. N", isian otomatis seri/volume dari judul di form, saran nama seri, tombol "+ Vol. N" (isi seri, volume, penulis, penerbit, genre dari volume terakhir)
+- Keputusan: "Classroom of the Elite" dan "Classroom of the Elite - 2nd Year" = 2 seri terpisah (penomoran volume mulai dari 1 lagi)
+- Deteksi seri ada di dua tempat (`series.rs` untuk migrasi, `lib/series.ts` untuk form) — harus diubah bersamaan
+
 ## Catatan Teknis / TODO
 - Cover dari file disimpan sebagai data URL base64 di kolom `cover_url` → DB cepat membengkak. Pertimbangkan simpan file ke app data dir dan simpan path-nya saja.
 - Lokasi `books.db` saat ini di folder yang sama dengan `.exe` (fallback ke app data dir). Aman untuk install NSIS `currentUser`, tapi gagal di Program Files. Kalau dipindah, perlu migrasi file lama.
-- Belum ada migrasi schema. Tambahkan `PRAGMA user_version` sebelum menambah kolom baru.
 - Field `description` ada di schema & tipe tetapi belum ada di form.
 - `csp: null` di `tauri.conf.json` — set CSP kalau nanti memuat konten luar.

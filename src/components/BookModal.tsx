@@ -1,9 +1,12 @@
-import { useEffect, useRef, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import type { Book, BookFormData, ReadStatus } from "../types";
 import { useBookStore, errorMessage } from "../store/bookStore";
+import { parseSeries, formatVolume } from "../lib/series";
 
 interface Props {
   book?: Book;
+  /** Isian awal untuk buku baru, mis. dari tombol "+ Volume berikutnya". */
+  preset?: Partial<BookFormData>;
   onClose: () => void;
 }
 
@@ -11,7 +14,33 @@ const empty: BookFormData = {
   isbn: "", title: "", author: "", publisher: "",
   year: "", pages: "", genre: "", cover_url: "",
   description: "", status: "unread", rating: "", notes: "",
+  series: "", volume: "",
 };
+
+function bookToForm(book: Book): BookFormData {
+  return {
+    isbn: book.isbn ?? "",
+    title: book.title,
+    author: book.author ?? "",
+    publisher: book.publisher ?? "",
+    year: book.year?.toString() ?? "",
+    pages: book.pages?.toString() ?? "",
+    genre: book.genre ?? "",
+    cover_url: book.cover_url ?? "",
+    description: book.description ?? "",
+    status: book.status,
+    rating: book.rating?.toString() ?? "",
+    notes: book.notes ?? "",
+    series: book.series ?? "",
+    volume: book.volume != null ? formatVolume(book.volume) : "",
+  };
+}
+
+function toFloat(value: string): number | undefined {
+  if (!value.trim()) return undefined;
+  const n = parseFloat(value.replace(",", "."));
+  return Number.isNaN(n) ? undefined : n;
+}
 
 /** "" atau input tidak valid -> undefined, selain itu bilangan bulat. */
 function toInt(value: string): number | undefined {
@@ -20,9 +49,22 @@ function toInt(value: string): number | undefined {
   return Number.isNaN(n) ? undefined : n;
 }
 
-export function BookModal({ book, onClose }: Props) {
-  const { addBook, updateBook } = useBookStore();
-  const [form, setForm] = useState<BookFormData>(empty);
+export function BookModal({ book, preset, onClose }: Props) {
+  const { addBook, updateBook, books } = useBookStore();
+  // Modal di-mount ulang setiap dibuka, jadi isi awal cukup dihitung sekali di sini.
+  const [form, setForm] = useState<BookFormData>(() =>
+    book ? bookToForm(book) : { ...empty, ...preset }
+  );
+  // Field seri/volume yang sudah berisi (dari data lama atau preset) atau sudah diketik user
+  // tidak ditimpa lagi oleh isian otomatis dari judul.
+  const seriesTouched = useRef(!!form.series);
+  const volumeTouched = useRef(!!form.volume);
+
+  const seriesNames = useMemo(() => {
+    const names = new Set<string>();
+    books.forEach((b) => b.series && names.add(b.series));
+    return [...names].sort((a, b) => a.localeCompare(b));
+  }, [books]);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -38,24 +80,23 @@ export function BookModal({ book, onClose }: Props) {
     e.target.value = "";
   }
 
-  useEffect(() => {
-    if (book) {
-      setForm({
-        isbn: book.isbn ?? "",
-        title: book.title,
-        author: book.author ?? "",
-        publisher: book.publisher ?? "",
-        year: book.year?.toString() ?? "",
-        pages: book.pages?.toString() ?? "",
-        genre: book.genre ?? "",
-        cover_url: book.cover_url ?? "",
-        description: book.description ?? "",
-        status: book.status,
-        rating: book.rating?.toString() ?? "",
-        notes: book.notes ?? "",
-      });
-    }
-  }, [book]);
+  function handleTitleChange(title: string) {
+    const parsed = parseSeries(title);
+    setForm((f) => {
+      const next = { ...f, title };
+      if (!seriesTouched.current) {
+        // Pakai penulisan seri yang sudah ada kalau cocok (beda huruf besar/kecil saja).
+        const existing = parsed
+          ? seriesNames.find((n) => n.toLowerCase() === parsed.series.toLowerCase())
+          : undefined;
+        next.series = existing ?? parsed?.series ?? "";
+      }
+      if (!volumeTouched.current) {
+        next.volume = parsed ? formatVolume(parsed.volume) : "";
+      }
+      return next;
+    });
+  }
 
   function set(field: keyof BookFormData, value: string) {
     setForm((f) => ({ ...f, [field]: value }));
@@ -77,6 +118,8 @@ export function BookModal({ book, onClose }: Props) {
       status: form.status,
       rating: toInt(form.rating),
       notes: form.notes || undefined,
+      series: form.series.trim() || undefined,
+      volume: toFloat(form.volume),
     };
     setSaving(true);
     setError(null);
@@ -170,8 +213,30 @@ export function BookModal({ book, onClose }: Props) {
               Judul <span className="text-red-400">*</span>
             </label>
             <input required className={inp} value={form.title}
-              onChange={(e) => set("title", e.target.value)} />
+              placeholder={form.series ? `${form.series} ${form.volume}` : undefined}
+              onChange={(e) => handleTitleChange(e.target.value)} />
           </div>
+
+          {/* Series + Volume */}
+          <div className="grid grid-cols-3 gap-3">
+            <div className="col-span-2">
+              <label className="block text-xs font-medium text-slate-400 mb-1">Seri</label>
+              <input className={inp} value={form.series} list="series-names"
+                placeholder="Kosongkan kalau bukan seri"
+                onChange={(e) => { seriesTouched.current = true; set("series", e.target.value); }} />
+              <datalist id="series-names">
+                {seriesNames.map((n) => <option key={n} value={n} />)}
+              </datalist>
+            </div>
+            <div>
+              <label className="block text-xs font-medium text-slate-400 mb-1">Volume</label>
+              <input type="number" min={0} step="any" className={inp} value={form.volume}
+                onChange={(e) => { volumeTouched.current = true; set("volume", e.target.value); }} />
+            </div>
+          </div>
+          {!isEdit && (!seriesTouched.current || !volumeTouched.current) && form.series && (
+            <p className="-mt-2 text-xs text-slate-500">Seri & volume diisi otomatis dari judul. Ubah kalau kurang tepat.</p>
+          )}
 
           {/* Author + Publisher */}
           <div className="grid grid-cols-2 gap-3">

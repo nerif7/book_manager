@@ -110,6 +110,15 @@ export function useFilteredBooks() {
       case "rating":
         cmp = (a.rating ?? 0) - (b.rating ?? 0);
         break;
+      case "series": {
+        // Buku tanpa seri diurutkan dengan judulnya sendiri, jadi tetap tersusun alfabetis.
+        const sa = a.series ?? a.title;
+        const sb = b.series ?? b.title;
+        cmp = sa.localeCompare(sb, undefined, { sensitivity: "base" });
+        if (cmp === 0) cmp = (a.volume ?? 0) - (b.volume ?? 0);
+        if (cmp === 0) cmp = a.title.localeCompare(b.title);
+        break;
+      }
       case "created_at":
       default:
         cmp = parseDbTime(a.created_at) - parseDbTime(b.created_at);
