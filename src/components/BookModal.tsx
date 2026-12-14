@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import type { Book, BookFormData, ReadStatus } from "../types";
-import { useBookStore } from "../store/bookStore";
+import { useBookStore, errorMessage } from "../store/bookStore";
 
 interface Props {
   book?: Book;
@@ -13,9 +13,18 @@ const empty: BookFormData = {
   description: "", status: "unread", rating: "", notes: "",
 };
 
+/** "" atau input tidak valid -> undefined, selain itu bilangan bulat. */
+function toInt(value: string): number | undefined {
+  if (!value.trim()) return undefined;
+  const n = parseInt(value, 10);
+  return Number.isNaN(n) ? undefined : n;
+}
+
 export function BookModal({ book, onClose }: Props) {
   const { addBook, updateBook } = useBookStore();
   const [form, setForm] = useState<BookFormData>(empty);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const isEdit = !!book;
 
@@ -54,26 +63,35 @@ export function BookModal({ book, onClose }: Props) {
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
+    if (saving) return;
     const bookData: Omit<Book, "id"> = {
       isbn: form.isbn || undefined,
       title: form.title,
       author: form.author || undefined,
       publisher: form.publisher || undefined,
-      year: form.year ? parseInt(form.year) : undefined,
-      pages: form.pages ? parseInt(form.pages) : undefined,
+      year: toInt(form.year),
+      pages: toInt(form.pages),
       genre: form.genre || undefined,
       cover_url: form.cover_url || undefined,
       description: form.description || undefined,
       status: form.status,
-      rating: form.rating ? parseInt(form.rating) : undefined,
+      rating: toInt(form.rating),
       notes: form.notes || undefined,
     };
-    if (isEdit) {
-      await updateBook({ ...bookData, id: book!.id });
-    } else {
-      await addBook(bookData);
+    setSaving(true);
+    setError(null);
+    try {
+      if (isEdit) {
+        await updateBook({ ...bookData, id: book!.id });
+      } else {
+        await addBook(bookData);
+      }
+      onClose();
+    } catch (err) {
+      setError(errorMessage(err));
+    } finally {
+      setSaving(false);
     }
-    onClose();
   }
 
   const inp = "w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-sm text-slate-100 placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent";
@@ -173,12 +191,12 @@ export function BookModal({ book, onClose }: Props) {
           <div className="grid grid-cols-3 gap-3">
             <div>
               <label className="block text-xs font-medium text-slate-400 mb-1">Tahun</label>
-              <input type="number" className={inp} value={form.year}
+              <input type="number" min={0} max={9999} className={inp} value={form.year}
                 onChange={(e) => set("year", e.target.value)} />
             </div>
             <div>
               <label className="block text-xs font-medium text-slate-400 mb-1">Halaman</label>
-              <input type="number" className={inp} value={form.pages}
+              <input type="number" min={0} className={inp} value={form.pages}
                 onChange={(e) => set("pages", e.target.value)} />
             </div>
             <div>
@@ -225,14 +243,20 @@ export function BookModal({ book, onClose }: Props) {
               onChange={(e) => set("notes", e.target.value)} />
           </div>
 
+          {error && (
+            <p className="text-xs text-red-300 bg-red-900/30 border border-red-800/60 rounded-lg px-3 py-2">
+              Gagal menyimpan: {error}
+            </p>
+          )}
+
           <div className="flex gap-2 pt-2">
             <button type="button" onClick={onClose}
               className="flex-1 py-2 border border-slate-600 text-slate-400 rounded-lg text-sm hover:bg-slate-700 transition-colors">
               Batal
             </button>
-            <button type="submit"
-              className="flex-1 py-2 bg-indigo-600 text-white rounded-lg text-sm hover:bg-indigo-500 transition-colors font-medium">
-              {isEdit ? "Simpan" : "Tambah"}
+            <button type="submit" disabled={saving}
+              className="flex-1 py-2 bg-indigo-600 text-white rounded-lg text-sm hover:bg-indigo-500 transition-colors font-medium disabled:opacity-60 disabled:cursor-wait">
+              {saving ? "Menyimpan..." : isEdit ? "Simpan" : "Tambah"}
             </button>
           </div>
         </form>

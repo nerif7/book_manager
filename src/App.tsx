@@ -8,7 +8,7 @@ import { StatsBar } from "./components/StatsBar";
 import { Toolbar, type ViewMode } from "./components/Toolbar";
 
 export default function App() {
-  const { fetchBooks, loading } = useBookStore();
+  const { fetchBooks, loading, error, clearError } = useBookStore();
   const books = useFilteredBooks();
   const [modalOpen, setModalOpen] = useState(false);
   const [editBook, setEditBook] = useState<Book | undefined>();
@@ -35,6 +35,12 @@ export default function App() {
       </header>
 
       <main className="max-w-4xl mx-auto px-4 py-6">
+        {error && (
+          <div className="mb-4 flex items-start justify-between gap-3 text-sm text-red-300 bg-red-900/30 border border-red-800/60 rounded-lg px-4 py-2">
+            <span>{error}</span>
+            <button onClick={clearError} className="text-red-400 hover:text-red-200 leading-none" title="Tutup">×</button>
+          </div>
+        )}
         <StatsBar />
         <Toolbar onAdd={openAdd} viewMode={viewMode} onViewChange={setViewMode} />
 

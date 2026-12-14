@@ -46,20 +46,20 @@ export function BookCard({ book, onEdit }: Props) {
         )}
 
         <div className="flex items-center gap-2 mt-1 flex-wrap">
-          {book.year && <span className="text-xs text-slate-500">{book.year}</span>}
+          {book.year != null && <span className="text-xs text-slate-500">{book.year}</span>}
           {book.genre && (
             <span className="text-xs bg-indigo-900/40 text-indigo-400 px-1.5 py-0.5 rounded">
               {book.genre}
             </span>
           )}
-          {book.pages && (
+          {book.pages != null && (
             <span className="text-xs text-slate-500">{book.pages} hal</span>
           )}
         </div>
 
-        {book.rating && (
+        {book.rating != null && book.rating > 0 && (
           <p className="text-xs text-amber-400 mt-1">
-            {"★".repeat(book.rating)}{"☆".repeat(5 - book.rating)}
+            {"★".repeat(Math.min(book.rating, 5))}{"☆".repeat(Math.max(5 - book.rating, 0))}
           </p>
         )}
       </div>

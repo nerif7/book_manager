@@ -14,25 +14,25 @@ Aplikasi desktop PC untuk mengelola koleksi buku pribadi.
 | Styling | Tailwind CSS | Utility-first, cepat prototyping |
 | Database | SQLite via `rusqlite` (Tauri command) | Lokal, ringan, tidak perlu server |
 | State management | Zustand | Minimal boilerplate dibanding Redux |
-| ISBN Lookup | Google Books API (primer) → Open Library (fallback) | Google Books lebih lengkap untuk buku Indonesia |
+| Input data | Manual (form) | Lookup otomatis sudah dicoba & dibatalkan, lihat "Keputusan: Input Manual" |
 
 ---
 
 ## Fitur yang Direncanakan
 
 ### MVP (Phase 1)
-- [ ] Tambah buku via ISBN lookup otomatis
-- [ ] Tambah buku manual (tanpa ISBN)
-- [ ] List koleksi buku dengan cover art
-- [ ] Edit & hapus buku
-- [ ] Status baca: `Belum Dibaca` / `Sedang Dibaca` / `Selesai`
-- [ ] Search & filter koleksi
+- [x] ~~Tambah buku via ISBN lookup otomatis~~ — dibatalkan, diganti input manual
+- [x] Tambah buku manual (ISBN opsional)
+- [x] List koleksi buku dengan cover art (URL atau file lokal), tampilan list & grid
+- [x] Edit & hapus buku (hapus dengan konfirmasi dua klik)
+- [x] Status baca: `Belum Dibaca` / `Sedang Dibaca` / `Selesai`
+- [x] Search & filter koleksi
 
 ### Phase 2
-- [ ] Rating bintang (1–5)
-- [ ] Catatan/review per buku
-- [ ] Statistik koleksi (total buku, % selesai, genre terbanyak, dll)
-- [ ] Sort by judul / author / tahun / rating
+- [x] Rating bintang (1–5)
+- [x] Catatan/review per buku
+- [~] Statistik koleksi — sudah: total, per status, % selesai. Belum: genre terbanyak
+- [~] Sort — sudah: tanggal ditambah / judul / penulis / rating. Belum: tahun
 
 ### Phase 3 (nice to have)
 - [ ] Export koleksi ke CSV/JSON
@@ -51,23 +51,28 @@ Form fields: Cover URL, Judul*, Penulis, Penerbit, Tahun, Halaman, Genre, ISBN, 
 
 ---
 
-## Struktur Proyek (Target)
+## Struktur Proyek (Aktual)
 
 ```
 book_manager/
-├── src/                  # React frontend
-│   ├── components/
-│   ├── pages/
-│   ├── store/            # Zustand stores
-│   └── lib/              # Utils, API helpers
-├── src-tauri/            # Rust backend
+├── src/                      # React frontend
+│   ├── App.tsx               # Layout utama, banner error, list/grid
+│   ├── types.ts              # Book, BookFormData, ReadStatus, SortKey
+│   ├── components/           # BookCard, BookGridCard, BookModal, Toolbar, StatsBar, StatusBadge
+│   └── store/bookStore.ts    # Zustand store + useFilteredBooks (filter & sort di client)
+├── src-tauri/                # Rust backend
 │   ├── src/
 │   │   ├── main.rs
-│   │   ├── db.rs         # SQLite operations
-│   │   └── commands.rs   # Tauri commands (invoke dari React)
+│   │   ├── lib.rs            # Setup app, lokasi DB, registrasi command
+│   │   ├── models.rs         # struct Book
+│   │   ├── db.rs             # init_db (CREATE TABLE)
+│   │   └── commands.rs       # get_books / add_book / update_book / delete_book + validasi
 │   └── tauri.conf.json
+├── README.md
 └── CLAUDE.md
 ```
+
+Catatan: `googleBooks.ts` dan `gramedia_product.rs` (lihat Progress 2026-06-01) sudah tidak ada di kode sejak keputusan input manual.
 
 ---
 
@@ -112,3 +117,19 @@ CREATE TABLE books (
 - [x] ISBN lookup: panjang debugging, akhirnya pakai Gramedia URL paste + Google Books (lihat bagian ISBN Lookup)
 - [x] Gramedia product page scraping: ✅ `gramedia_product.rs` parse `productDetailMeta` dari `__NEXT_DATA__`
 - [x] BookModal: field "URL Gramedia" (kotak kuning) untuk buku Indonesia, ISBN field untuk buku internasional
+
+### 2026-12-14
+- [x] Repo lokal (`E:\Private_project\book_manager`) disambungkan ke `origin/main` — isinya identik dengan GitHub
+- [x] Fix: `add_book` / `update_book` sekarang mengembalikan baris lengkap dari DB (termasuk `created_at`), sehingga sort "Tanggal Ditambah" langsung benar tanpa reload
+- [x] Fix: validasi di Rust (judul wajib, status hanya `unread|reading|finished`, rating 1–5, halaman ≥ 0); `update_book` error kalau id tidak ditemukan
+- [x] Fix: error handling di store — gagal muat/hapus tampil sebagai banner, gagal simpan tampil di form (modal tidak tertutup), tombol simpan dicegah double-submit
+- [x] Fix: kartu tidak lagi menampilkan "0" saat halaman/tahun bernilai 0
+- [x] Fix: parsing `created_at` SQLite diperlakukan sebagai UTC
+- [x] README.md ditulis ulang (sebelumnya template Tauri)
+
+## Catatan Teknis / TODO
+- Cover dari file disimpan sebagai data URL base64 di kolom `cover_url` → DB cepat membengkak. Pertimbangkan simpan file ke app data dir dan simpan path-nya saja.
+- Lokasi `books.db` saat ini di folder yang sama dengan `.exe` (fallback ke app data dir). Aman untuk install NSIS `currentUser`, tapi gagal di Program Files. Kalau dipindah, perlu migrasi file lama.
+- Belum ada migrasi schema. Tambahkan `PRAGMA user_version` sebelum menambah kolom baru.
+- Field `description` ada di schema & tipe tetapi belum ada di form.
+- `csp: null` di `tauri.conf.json` — set CSP kalau nanti memuat konten luar.
