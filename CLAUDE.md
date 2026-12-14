@@ -163,8 +163,16 @@ Review repo + perbandingan dengan folder lokal: identik. Folder lokal di-`git in
 - [x] Grid card menampilkan label "Vol. N" di cover
 - [x] Pesan kosong dibedakan: "belum ada buku" vs "tidak ada yang cocok dengan pencarian atau filter"
 
-**Dokumentasi**
+**`4781335` — Dokumentasi**
 - [x] README.md diterjemahkan ke bahasa Inggris dan diperbarui (fitur seri, data & migrasi, struktur); CLAUDE.md dirapikan
+
+**Perapian data** (langsung di DB dev `target\debug` dan DB standalone `E:\dist\Personal Library`; salinan sebelumnya: `books_sebelum_rapikan.db` di folder masing-masing)
+- [x] ISBN Sword Art Online 003: spasi di depan dihapus
+- [x] Eighty Six Ep. 2 & 3: "Run Trough" → "Run Through" (judul resmi; typo berasal dari halaman Gramedia)
+- [x] Eighty Six Ep. 6: penulis "Asato Asato/ Shirabii" → "Asato Asato" (Shirabii = ilustrator)
+- [x] Rascal Does Not Dream of Bunny Girl Senpai: penulis → "Hajime Kamoshida" (Mizoguchi = ilustrator); seri "Rascal Does Not Dream", volume 1 → sekarang 52/56 buku punya seri, 12 seri
+- [x] "Classroom of The Elite 02/03" → "Classroom of the Elite 02/03" (konsisten dengan volume lain)
+- 3 kode Gramedia 9 digit di kolom ISBN dibiarkan (keputusan user)
 
 ---
 
@@ -176,7 +184,9 @@ Review repo + perbandingan dengan folder lokal: identik. Folder lokal di-`git in
 - **Deteksi seri** ada di dua tempat yang harus selalu sama: `src-tauri/src/series.rs` (migrasi) dan `src/lib/series.ts` (form). Pola yang dikenali: `Vol. N`, `Volume N`, `Ep. N`, atau angka 1–3 digit (boleh desimal) setelah nama seri yang diikuti spasi, `:`, `-`, atau akhir judul. Unit test ada di `series.rs`.
 - **Cek sebelum commit**: `npx tsc --noEmit`, `npm run build`, `cargo check` / `cargo test` di `src-tauri`, lalu coba `npm run tauri dev`.
 - **Line ending**: file di repo disimpan LF (kecuali yang lama). Peringatan "LF will be replaced by CRLF" di Windows aman diabaikan.
-- **Data koleksi yang perlu dirapikan manual** (tidak memengaruhi fitur): ISBN "Sword Art Online 003" diawali spasi; 3 "ISBN" 9 digit (`512402026`, `512502028`, `512402028`) sepertinya kode produk Gramedia; typo "Run Trough" di Eighty Six Ep. 2 & 3; "Rascal Does Not Dream of Bunny Girl Senpai" perlu diisi Seri + Volume 1 secara manual.
+- **Database standalone (dipakai sehari-hari)**: `E:\dist\Personal Library\books.db`, di sebelah `tauri-app.exe`. Update = timpa exe saja, jangan hapus folder. Ubah data hanya saat aplikasi tertutup, dan simpan salinan sebelumnya.
+- **Data di halaman Gramedia tidak selalu benar**: typo judul ("Run Trough") dan ilustrator ikut di kolom penulis ("Asato Asato/ Shirabii"). Cek ke sumber resmi sebelum menyalin.
+- **Data yang masih terbuka**: 3 "ISBN" 9 digit (`512402026` Aku Dimanjakan… 1, `512502028` Classroom of the Elite 03, `512402028` The Eminence in Shadow 2) adalah kode produk Gramedia, bukan ISBN. Sengaja dibiarkan sampai ISBN asli diambil dari buku fisiknya. Kolom `genre` masih kosong untuk semua buku.
 
 ## Catatan Teknis / TODO
 - Cover dari file disimpan sebagai data URL base64 di kolom `cover_url` → DB cepat membengkak. Pertimbangkan simpan file ke app data dir dan simpan path-nya saja.
