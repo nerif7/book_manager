@@ -12,6 +12,20 @@ export interface ImportPreview {
   /** "Judul: alasan" untuk entri yang dilewati. */
   invalid: string[];
   exported_at?: string | null;
+  /** "json" = file export, "db" = file backup. */
+  source: "json" | "db";
+}
+
+export interface BackupInfo {
+  path: string;
+  book_count: number;
+  schema_version: number;
+  current_count: number;
+}
+
+export interface RestoreResult {
+  book_count: number;
+  backup_path: string;
 }
 
 export interface ImportResult {
@@ -35,6 +49,12 @@ export const previewImport = () => invoke<ImportPreview | null>("preview_import"
 
 export const applyImport = (filePath: string, updateChanged: boolean) =>
   invoke<ImportResult>("apply_import", { filePath, updateChanged });
+
+/** Membuka dialog pilih file .db (di folder backup); null kalau dibatalkan. Belum mengubah database. */
+export const pickRestoreFile = () => invoke<BackupInfo | null>("pick_restore_file");
+
+export const applyRestore = (filePath: string) =>
+  invoke<RestoreResult>("apply_restore", { filePath });
 
 /** "E:\\dist\\Personal Library\\backup\\books_2026-12-14.db" -> "books_2026-12-14.db" */
 export function fileName(path: string): string {

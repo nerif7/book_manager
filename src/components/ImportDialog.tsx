@@ -42,7 +42,7 @@ export function ImportDialog({ preview, onClose, onDone }: Props) {
     >
       <div className="bg-slate-800 rounded-2xl shadow-2xl border border-slate-700 w-full max-w-md max-h-[90vh] overflow-y-auto">
         <div className="flex items-center justify-between px-6 py-4 border-b border-slate-700">
-          <h2 className="font-semibold text-slate-100">Import koleksi</h2>
+          <h2 className="font-semibold text-slate-100">Import (gabungkan)</h2>
           <button onClick={onClose} disabled={busy} className="text-slate-500 hover:text-slate-300 text-xl leading-none">×</button>
         </div>
 
@@ -50,7 +50,8 @@ export function ImportDialog({ preview, onClose, onDone }: Props) {
           <div>
             <p className="text-sm text-slate-200 break-all">{fileName(preview.path)}</p>
             <p className="text-xs text-slate-500">
-              {preview.total} buku di file{preview.exported_at ? ` · diekspor ${preview.exported_at}` : ""}
+              {preview.total} buku di {preview.source === "db" ? "file backup" : "file"}
+              {preview.exported_at ? ` · diekspor ${preview.exported_at}` : ""}
             </p>
           </div>
 
@@ -81,6 +82,7 @@ export function ImportDialog({ preview, onClose, onDone }: Props) {
           )}
 
           <p className="text-xs text-slate-500">
+            Import menggabungkan: buku di koleksi yang tidak ada di file tetap disimpan, tidak ada yang dihapus.
             Buku dicocokkan lewat ISBN, atau lewat judul kalau ISBN kosong. Backup otomatis dibuat sebelum import.
           </p>
 

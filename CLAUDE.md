@@ -26,7 +26,7 @@ Repo: <https://github.com/nerif7/book_manager> · Folder kerja lokal: `E:\Privat
 - [x] ~~Tambah buku via ISBN lookup otomatis~~ — dibatalkan, diganti input manual
 - [x] Tambah buku manual (ISBN opsional)
 - [x] List koleksi buku dengan cover art (URL atau file lokal), tampilan list & grid
-- [x] Edit & hapus buku (hapus dengan konfirmasi dua klik)
+- [x] Edit & hapus buku (hapus dengan konfirmasi dua klik: ikon 🗑️ di tampilan list, dan tombol "Hapus" di form edit untuk semua tampilan)
 - [x] Status baca: `Belum Dibaca` / `Sedang Dibaca` / `Selesai`
 - [x] Search & filter koleksi
 
@@ -39,7 +39,7 @@ Repo: <https://github.com/nerif7/book_manager> · Folder kerja lokal: `E:\Privat
 
 ### Phase 3 (nice to have)
 - [x] Export koleksi ke JSON & CSV + backup (lihat Progress 2026-12-14)
-- [x] Import dari JSON (import CSV sengaja tidak dibuat: CSV hanya untuk Excel/Sheets)
+- [x] Import dari JSON atau backup `.db` + pulihkan dari backup (import CSV sengaja tidak dibuat: CSV hanya untuk Excel/Sheets)
 - [x] ~~Dark mode~~ — UI memang sudah gelap dari awal
 
 ### Berikutnya (prioritas)
@@ -69,7 +69,7 @@ book_manager/
 │   ├── components/           # BookCard, BookGridCard, BookModal, Toolbar, StatsBar, StatusBadge
 │   ├── components/SeriesView.tsx  # Tampilan per seri + tombol "+ Vol. N"
 │   ├── components/SeriesDetail.tsx  # Grid satu seri (dibuka dari SeriesView)
-│   ├── components/DataMenu.tsx, ImportDialog.tsx  # Menu Data (backup/export/import) & ringkasan import
+│   ├── components/DataMenu.tsx, ImportDialog.tsx, RestoreDialog.tsx  # Menu Data, ringkasan import, konfirmasi pulihkan
 │   ├── lib/series.ts         # Deteksi seri/volume dari judul (kembar dengan series.rs)
 │   ├── lib/dataApi.ts        # Pembungkus command backup/export/import
 │   └── store/bookStore.ts    # Zustand store + useFilteredBooks (filter & sort di client)
@@ -79,9 +79,9 @@ book_manager/
 │   │   ├── lib.rs            # Setup app, lokasi DB, registrasi command
 │   │   ├── models.rs         # struct Book
 │   │   ├── db.rs             # init_db + migrasi schema (PRAGMA user_version) + backup sebelum migrasi
-│   │   ├── data.rs           # Backup (VACUUM INTO), export JSON/CSV, import JSON + tes
+│   │   ├── data.rs           # Backup (VACUUM INTO), pulihkan (backup API), export JSON/CSV, import JSON/.db + tes
 │   │   ├── series.rs         # Deteksi seri/volume dari judul (dipakai migrasi v1)
-│   │   └── commands.rs       # CRUD + validasi + backup_db / open_backup_folder / export_books / preview_import / apply_import
+│   │   └── commands.rs       # CRUD + validasi + backup_db / open_backup_folder / export_books / preview_import / apply_import / pick_restore_file / apply_restore
 │   └── tauri.conf.json
 ├── README.md
 └── CLAUDE.md
@@ -184,6 +184,18 @@ Review repo + perbandingan dengan folder lokal: identik. Folder lokal di-`git in
 - [x] Import JSON: ringkasan dulu (baru / sama / berbeda / tidak valid), lalu pilih "tambah baru saja" atau "tambah + timpa yang berbeda". Dicocokkan lewat ISBN, lalu judul. `created_at` dari file ikut dipakai untuk buku baru
 - [x] Dialog file lewat `tauri-plugin-dialog` dari sisi Rust (command async), jadi tidak perlu permission tambahan di capabilities
 - [x] Diuji: 8 unit test di `data.rs` + round-trip dengan DB asli (56 buku identik setelah export → import ke DB kosong). Pertama kali `cargo check` seluruh app berhasil dijalankan di workspace Claude
+- Commit: `bd6d75b`
+
+**Pulihkan dari backup & import dari `.db`** (masalah yang ditemukan user: backup berupa `.db`, tapi import hanya menerima JSON)
+- [x] Data → "Pulihkan dari backup…": dialog dibuka di folder backup, file diperiksa (SQLite, ada tabel `books`, integrity ok, schema tidak lebih baru), konfirmasi dengan jumlah buku backup vs sekarang, lalu `Connection::restore` (rusqlite feature `backup`) + `migrate`. Isi sebelumnya disimpan sebagai `sebelum-pulihkan_…`
+- [x] Backup dari schema lama (v0) otomatis dimigrasi setelah dipulihkan
+- [x] Import (gabungkan) juga menerima `.db`: file disalin ke folder sementara, dimigrasi, dibaca; file aslinya tidak diubah. Dideteksi dari header SQLite, bukan ekstensi
+- [x] Beda yang dijelaskan di UI: pulihkan = kembali persis ke isi backup; import = hanya menambah/memperbarui, tidak menghapus
+- [x] Diuji: 12 unit test + DB asli (backup → hapus semua → pulihkan = identik termasuk id) + DB v0 asli dari awal proyek (56 buku, 51 otomatis punya seri)
+
+**Hapus dari form edit** (user: hapus hanya ada di tampilan list, mudah terlewat)
+- [x] Tombol "🗑️ Hapus" di kiri bawah form edit (tidak muncul saat tambah buku); klik pertama → "Yakin hapus?" (merah), batal sendiri setelah 4 detik; klik kedua → hapus & tutup form
+- [x] `deleteBook` di store sekarang mengembalikan `true/false`, supaya form tetap terbuka dan menampilkan pesan kalau penghapusan gagal
 
 ---
 
@@ -193,8 +205,8 @@ Review repo + perbandingan dengan folder lokal: identik. Folder lokal di-`git in
 - **Database dev**: `src-tauri/target/debug/books.db` (folder yang sama dengan `.exe` dev). Backup dulu sebelum menjalankan versi yang membawa migrasi.
 - **Migrasi schema**: tambah blok `if version < N { ... }` di `db.rs` → `migrate`, dalam transaksi. Jangan ubah `CREATE TABLE` v0. Uji migrasi terhadap salinan DB asli, termasuk menjalankannya dua kali.
 - **Deteksi seri** ada di dua tempat yang harus selalu sama: `src-tauri/src/series.rs` (migrasi) dan `src/lib/series.ts` (form). Pola yang dikenali: `Vol. N`, `Volume N`, `Ep. N`, atau angka 1–3 digit (boleh desimal) setelah nama seri yang diikuti spasi, `:`, `-`, atau akhir judul. Unit test ada di `series.rs`.
-- **Cek sebelum commit**: `npx tsc --noEmit`, `npm run build`, `cargo check` / `cargo test` di `src-tauri`, lalu coba `npm run tauri dev`. Uji dengan DB asli (pada salinan): `BOOK_MANAGER_TEST_DB=<path> cargo test -- --ignored --nocapture`.
-- **Backup**: folder `backup/` di sebelah `books.db`. Restore = tutup aplikasi, salin file backup menimpa `books.db`. Sebelum mengubah DB secara manual, pakai Data → Backup sekarang.
+- **Cek sebelum commit**: `npx tsc --noEmit`, `npm run build`, `cargo check` / `cargo test` di `src-tauri`, lalu coba `npm run tauri dev`. Uji dengan DB asli (pada salinan): `BOOK_MANAGER_TEST_DB=<path> cargo test -- --ignored --nocapture` (tambahkan `BOOK_MANAGER_TEST_DB_OLD=<db lama>` untuk menguji pulihkan dari schema lama).
+- **Backup**: folder `backup/` di sebelah `books.db`. Pulihkan lewat Data → Pulihkan dari backup; kalau aplikasi tidak bisa dibuka sama sekali, tutup aplikasi lalu salin file backup menimpa `books.db`. Sebelum mengubah DB secara manual, pakai Data → Backup sekarang.
 - **Format export JSON**: kalau struktur file berubah, naikkan `EXPORT_FORMAT_VERSION` di `data.rs`; file dengan versi lebih tinggi ditolak oleh aplikasi versi lama.
 - **Line ending**: file di repo disimpan LF (kecuali yang lama). Peringatan "LF will be replaced by CRLF" di Windows aman diabaikan.
 - **Database standalone (dipakai sehari-hari)**: `E:\dist\Personal Library\books.db`, di sebelah `tauri-app.exe`. Update = timpa exe saja, jangan hapus folder. Ubah data hanya saat aplikasi tertutup, dan simpan salinan sebelumnya.

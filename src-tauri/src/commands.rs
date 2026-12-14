@@ -1,4 +1,4 @@
-use crate::data::{self, ImportPreview, ImportResult};
+use crate::data::{self, BackupInfo, ImportPreview, ImportResult, RestoreResult};
 use crate::models::Book;
 use rusqlite::{params, Connection, OptionalExtension, Row};
 use std::path::PathBuf;
@@ -223,8 +223,8 @@ pub async fn preview_import(app: AppHandle, state: State<'_, DbState>) -> Result
     let Some(file) = app
         .dialog()
         .file()
-        .set_title("Pilih file export Book Manager")
-        .add_filter("JSON", &["json"])
+        .set_title("Pilih file export (.json) atau backup (.db)")
+        .add_filter("Export / backup Book Manager", &["json", "db"])
         .blocking_pick_file()
     else {
         return Ok(None);
@@ -244,4 +244,45 @@ pub fn apply_import(
 ) -> Result<ImportResult, String> {
     let mut conn = state.0.lock().map_err(|e| e.to_string())?;
     data::apply_import(&mut conn, &path.0, std::path::Path::new(&file_path), update_changed)
+}
+
+/// Pilih file backup `.db` (dialog dibuka di folder backup) dan periksa isinya.
+/// Belum mengubah apa pun.
+#[tauri::command]
+pub async fn pick_restore_file(
+    app: AppHandle,
+    state: State<'_, DbState>,
+    path: State<'_, DbPath>,
+) -> Result<Option<BackupInfo>, String> {
+    let dir = data::backup_dir(&path.0);
+    let mut dialog = app
+        .dialog()
+        .file()
+        .set_title("Pilih file backup untuk dipulihkan")
+        .add_filter("Backup Book Manager", &["db"]);
+    if dir.is_dir() {
+        dialog = dialog.set_directory(&dir);
+    }
+    let Some(file) = dialog.blocking_pick_file() else {
+        return Ok(None);
+    };
+    let src = file.into_path().map_err(|e| e.to_string())?;
+    let (schema_version, book_count) = data::inspect_backup(&src)?;
+    let current_count = {
+        let conn = state.0.lock().map_err(|e| e.to_string())?;
+        data::all_books(&conn)?.len()
+    };
+    Ok(Some(BackupInfo {
+        path: src.to_string_lossy().to_string(),
+        book_count,
+        schema_version,
+        current_count,
+    }))
+}
+
+/// Ganti seluruh koleksi dengan isi file backup (backup otomatis dibuat dulu).
+#[tauri::command]
+pub fn apply_restore(file_path: String, state: State<DbState>, path: State<DbPath>) -> Result<RestoreResult, String> {
+    let mut conn = state.0.lock().map_err(|e| e.to_string())?;
+    data::restore_backup(&mut conn, &path.0, std::path::Path::new(&file_path))
 }

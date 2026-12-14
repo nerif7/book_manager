@@ -8,7 +8,14 @@ use std::path::Path;
 /// Setiap perubahan schema = naikkan angka ini + satu langkah baru di `migrate`.
 pub const SCHEMA_VERSION: i64 = 1;
 
+/// Buka database aplikasi: buat tabel kalau belum ada, backup kalau perlu migrasi, lalu migrasi.
 pub fn init_db(path: &Path) -> Result<Connection> {
+    open_db(path, true)
+}
+
+/// Seperti `init_db`, dengan pilihan tanpa backup sebelum migrasi
+/// (untuk salinan sementara saat membaca file backup `.db`).
+pub(crate) fn open_db(path: &Path, backup_before_migrating: bool) -> Result<Connection> {
     let mut conn = Connection::open(path)?;
     // Schema versi 0 (bentuk awal tabel). Kolom baru ditambahkan lewat migrasi di bawah,
     // supaya database lama dan database baru melewati jalur yang sama.
@@ -31,7 +38,9 @@ pub fn init_db(path: &Path) -> Result<Connection> {
             updated_at  DATETIME DEFAULT CURRENT_TIMESTAMP
         );",
     )?;
-    backup_before_migration(&conn, path);
+    if backup_before_migrating {
+        backup_before_migration(&conn, path);
+    }
     migrate(&mut conn)?;
     Ok(conn)
 }
@@ -48,7 +57,7 @@ fn backup_before_migration(conn: &Connection, path: &Path) {
     }
 }
 
-fn migrate(conn: &mut Connection) -> Result<()> {
+pub(crate) fn migrate(conn: &mut Connection) -> Result<()> {
     let version: i64 = conn.query_row("PRAGMA user_version", [], |r| r.get(0))?;
 
     if version < 1 {

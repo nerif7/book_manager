@@ -14,7 +14,8 @@ interface BookStore {
   clearError: () => void;
   addBook: (book: Omit<Book, "id">) => Promise<void>;
   updateBook: (book: Book) => Promise<void>;
-  deleteBook: (id: number) => Promise<void>;
+  /** true kalau berhasil; kalau gagal, pesan error masuk ke `error` (banner). */
+  deleteBook: (id: number) => Promise<boolean>;
   setSearch: (s: string) => void;
   setFilterStatus: (s: ReadStatus | "all") => void;
   setSortBy: (key: SortKey) => void;
@@ -63,8 +64,10 @@ export const useBookStore = create<BookStore>((set) => ({
     try {
       await invoke("delete_book", { id });
       set((s) => ({ books: s.books.filter((b) => b.id !== id) }));
+      return true;
     } catch (e) {
       set({ error: `Gagal menghapus buku: ${errorMessage(e)}` });
+      return false;
     }
   },
   setSearch: (search) => set({ search }),

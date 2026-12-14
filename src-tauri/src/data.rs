@@ -4,12 +4,13 @@
 //! supaya bisa diuji langsung. Dialog file & command Tauri ada di `commands.rs`.
 
 use crate::commands::{normalize_series, row_to_book, validate, SELECT_COLUMNS};
-use crate::db::SCHEMA_VERSION;
+use crate::db::{migrate, open_db, SCHEMA_VERSION};
 use crate::models::Book;
-use rusqlite::{params, Connection};
+use rusqlite::{params, Connection, DatabaseName, OpenFlags};
 use serde::{Deserialize, Serialize};
 use std::collections::{HashMap, HashSet};
 use std::fs;
+use std::io::Read;
 use std::path::{Path, PathBuf};
 
 /// Folder backup, dibuat di sebelah `books.db`.
@@ -197,6 +198,8 @@ pub struct ImportPreview {
     /// "Judul: alasan" untuk entri yang akan dilewati.
     pub invalid: Vec<String>,
     pub exported_at: Option<String>,
+    /// "json" (file export) atau "db" (file backup).
+    pub source: String,
 }
 
 #[derive(Debug, Serialize, Clone, PartialEq)]
@@ -215,8 +218,11 @@ enum Plan {
     Invalid(String),
 }
 
-/// Baca file export. Menerima format `ExportFile` atau array buku polos.
+/// Baca file import: export JSON (`ExportFile` atau array buku polos) atau file backup `.db`.
 pub fn read_import_file(path: &Path) -> Result<(Vec<Book>, Option<String>), String> {
+    if is_sqlite_file(path) {
+        return read_books_from_db(path).map(|b| (b, None));
+    }
     let text = fs::read_to_string(path).map_err(|e| format!("Gagal membaca file: {e}"))?;
     let text = text.trim_start_matches('\u{FEFF}');
     if let Ok(file) = serde_json::from_str::<ExportFile>(text) {
@@ -307,6 +313,7 @@ pub fn preview_import(conn: &Connection, path: &Path) -> Result<ImportPreview, S
         changed: vec![],
         invalid: vec![],
         exported_at,
+        source: if is_sqlite_file(path) { "db" } else { "json" }.into(),
     };
     for (b, plan) in books.iter().zip(&plans) {
         match plan {
@@ -367,6 +374,102 @@ pub fn apply_import(conn: &mut Connection, db_path: &Path, path: &Path, update_c
     }
     tx.commit().map_err(|e| e.to_string())?;
     Ok(ImportResult { added, updated, skipped, backup_path: backup.to_string_lossy().to_string() })
+}
+
+// ---------------------------------------------------------------- file backup .db (pulihkan & import)
+
+/// Ringkasan file backup sebelum dipulihkan.
+#[derive(Debug, Serialize, Clone)]
+pub struct BackupInfo {
+    pub path: String,
+    pub book_count: usize,
+    pub schema_version: i64,
+    /// Jumlah buku di koleksi sekarang, untuk perbandingan di dialog.
+    pub current_count: usize,
+}
+
+#[derive(Debug, Serialize, Clone)]
+pub struct RestoreResult {
+    pub book_count: usize,
+    pub backup_path: String,
+}
+
+fn is_sqlite_file(path: &Path) -> bool {
+    let mut head = [0u8; 16];
+    fs::File::open(path)
+        .and_then(|mut f| f.read_exact(&mut head))
+        .map(|_| &head == b"SQLite format 3\0")
+        .unwrap_or(false)
+}
+
+/// Pastikan file adalah database Book Manager yang utuh dan tidak lebih baru dari aplikasi.
+/// Dibuka read-only, jadi file tidak berubah. Mengembalikan (versi schema, jumlah buku).
+pub fn inspect_backup(path: &Path) -> Result<(i64, usize), String> {
+    if !is_sqlite_file(path) {
+        return Err("File ini bukan database Book Manager (.db).".into());
+    }
+    let conn = Connection::open_with_flags(path, OpenFlags::SQLITE_OPEN_READ_ONLY)
+        .map_err(|e| format!("Gagal membuka file backup: {e}"))?;
+    let ok: String = conn
+        .query_row("PRAGMA integrity_check", [], |r| r.get(0))
+        .map_err(|e| format!("File backup rusak: {e}"))?;
+    if ok != "ok" {
+        return Err(format!("File backup rusak: {ok}"));
+    }
+    let has_books: bool = conn
+        .query_row("SELECT COUNT(*) > 0 FROM pragma_table_info('books') WHERE name = 'title'", [], |r| r.get(0))
+        .map_err(|e| e.to_string())?;
+    if !has_books {
+        return Err("File ini database SQLite, tetapi bukan database Book Manager.".into());
+    }
+    let version: i64 = conn.query_row("PRAGMA user_version", [], |r| r.get(0)).map_err(|e| e.to_string())?;
+    if version > SCHEMA_VERSION {
+        return Err(format!(
+            "Backup ini dibuat oleh versi aplikasi yang lebih baru (schema v{version}). Perbarui aplikasi dulu."
+        ));
+    }
+    let count: i64 = conn.query_row("SELECT COUNT(*) FROM books", [], |r| r.get(0)).map_err(|e| e.to_string())?;
+    Ok((version, count as usize))
+}
+
+/// Baca semua buku dari file `.db` tanpa mengubahnya: salin ke file sementara,
+/// migrasikan salinan itu ke schema terbaru, lalu baca.
+fn read_books_from_db(path: &Path) -> Result<Vec<Book>, String> {
+    inspect_backup(path)?;
+    let nanos = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map(|d| d.as_nanos())
+        .unwrap_or_default();
+    let tmp = std::env::temp_dir().join(format!("book_manager_baca_{}_{nanos}.db", std::process::id()));
+    fs::copy(path, &tmp).map_err(|e| format!("Gagal membaca file backup: {e}"))?;
+    let result = open_db(&tmp, false)
+        .map_err(|e| format!("Gagal membaca file backup: {e}"))
+        .and_then(|conn| all_books(&conn));
+    let _ = fs::remove_file(&tmp);
+    result
+}
+
+fn same_file(a: &Path, b: &Path) -> bool {
+    match (fs::canonicalize(a), fs::canonicalize(b)) {
+        (Ok(x), Ok(y)) => x == y,
+        _ => false,
+    }
+}
+
+/// Ganti seluruh isi database dengan isi file backup.
+/// Isi sekarang disalin dulu ke `backup/sebelum-pulihkan_<tanggal>.db`.
+/// Backup dari schema lama otomatis dimigrasi ke schema terbaru.
+pub fn restore_backup(conn: &mut Connection, db_path: &Path, src: &Path) -> Result<RestoreResult, String> {
+    if same_file(src, db_path) {
+        return Err("Itu database yang sedang dipakai. Pilih file dari folder backup.".into());
+    }
+    inspect_backup(src)?;
+    let backup = backup_with_prefix(conn, db_path, "sebelum-pulihkan")?;
+    conn.restore(DatabaseName::Main, src, None::<fn(rusqlite::backup::Progress)>)
+        .map_err(|e| format!("Gagal memulihkan: {e}"))?;
+    migrate(conn).map_err(|e| format!("Backup dipulihkan, tetapi migrasi gagal: {e}"))?;
+    let count: i64 = conn.query_row("SELECT COUNT(*) FROM books", [], |r| r.get(0)).map_err(|e| e.to_string())?;
+    Ok(RestoreResult { book_count: count as usize, backup_path: backup.to_string_lossy().to_string() })
 }
 
 #[cfg(test)]
@@ -542,6 +645,114 @@ mod tests {
         assert_eq!(fs::read_dir(backup_dir(&db)).unwrap().count(), 1);
     }
 
+    fn titles(conn: &Connection) -> Vec<String> {
+        all_books(conn).unwrap().into_iter().map(|b| b.title).collect()
+    }
+
+    #[test]
+    fn pulihkan_dari_backup_mengembalikan_isi_persis() {
+        let dir = temp_dir("pulihkan");
+        let db = dir.join("books.db");
+        let mut conn = init_db(&db).unwrap();
+        seed(&conn);
+        let before = titles(&conn);
+        let backup = backup_manual(&conn, &db).unwrap();
+
+        // Setelah backup: hapus satu, tambah satu, ubah satu
+        conn.execute("DELETE FROM books WHERE title = 'Wee!!!'", []).unwrap();
+        conn.execute("INSERT INTO books (title) VALUES ('Buku Baru')", []).unwrap();
+        conn.execute("UPDATE books SET status = 'finished' WHERE title LIKE 'Classroom%'", []).unwrap();
+
+        let (v, n) = inspect_backup(&backup).unwrap();
+        assert_eq!((v, n), (SCHEMA_VERSION, 4));
+        let r = restore_backup(&mut conn, &db, &backup).unwrap();
+        assert_eq!(r.book_count, 4);
+        assert_eq!(titles(&conn), before);
+        assert_eq!(all_books(&conn).unwrap()[2].status, "unread");
+        // Isi sebelum dipulihkan tersimpan
+        let pre = Connection::open(&r.backup_path).unwrap();
+        assert!(titles(&pre).contains(&"Buku Baru".to_string()));
+        assert!(Path::new(&r.backup_path).file_name().unwrap().to_string_lossy().starts_with("sebelum-pulihkan_"));
+        // Koneksi tetap bisa dipakai menulis setelah dipulihkan
+        conn.execute("INSERT INTO books (title) VALUES ('Setelah Pulih')", []).unwrap();
+    }
+
+    #[test]
+    fn pulihkan_backup_schema_lama_ikut_dimigrasi() {
+        let dir = temp_dir("pulihkan_v0");
+        let old = dir.join("lama.db");
+        {
+            let c = Connection::open(&old).unwrap();
+            c.execute_batch(
+                "CREATE TABLE books (id INTEGER PRIMARY KEY AUTOINCREMENT, isbn TEXT, title TEXT NOT NULL,
+                 author TEXT, publisher TEXT, year INTEGER, pages INTEGER, genre TEXT, cover_url TEXT,
+                 description TEXT, status TEXT DEFAULT 'unread', rating INTEGER, notes TEXT,
+                 created_at DATETIME DEFAULT CURRENT_TIMESTAMP, updated_at DATETIME DEFAULT CURRENT_TIMESTAMP);
+                 INSERT INTO books (title) VALUES ('Eighty Six Ep. 3 : Run Through the Battlefront');",
+            )
+            .unwrap();
+        }
+        let db = dir.join("books.db");
+        let mut conn = init_db(&db).unwrap();
+        seed(&conn);
+        assert_eq!(inspect_backup(&old).unwrap(), (0, 1));
+        restore_backup(&mut conn, &db, &old).unwrap();
+        let v: i64 = conn.query_row("PRAGMA user_version", [], |r| r.get(0)).unwrap();
+        assert_eq!(v, SCHEMA_VERSION);
+        let b = &all_books(&conn).unwrap()[0];
+        assert_eq!((b.series.as_deref(), b.volume), (Some("Eighty Six"), Some(3.0)));
+        // File backup lama tidak ikut berubah
+        assert_eq!(inspect_backup(&old).unwrap().0, 0);
+    }
+
+    #[test]
+    fn pulihkan_menolak_file_yang_salah() {
+        let dir = temp_dir("pulihkan_tolak");
+        let db = dir.join("books.db");
+        let mut conn = init_db(&db).unwrap();
+        seed(&conn);
+        // database yang sedang dipakai
+        assert!(restore_backup(&mut conn, &db, &db).unwrap_err().contains("sedang dipakai"));
+        // bukan SQLite
+        let txt = dir.join("bukan.db");
+        fs::write(&txt, "halo").unwrap();
+        assert!(inspect_backup(&txt).unwrap_err().contains("bukan database"));
+        // SQLite tapi bukan Book Manager
+        let other = dir.join("lain.db");
+        Connection::open(&other).unwrap().execute_batch("CREATE TABLE x (a);").unwrap();
+        assert!(inspect_backup(&other).unwrap_err().contains("bukan database Book Manager"));
+        // schema lebih baru
+        let newer = dir.join("baru.db");
+        fs::copy(&db, &newer).unwrap();
+        Connection::open(&newer).unwrap().execute_batch("PRAGMA user_version = 99;").unwrap();
+        assert!(inspect_backup(&newer).unwrap_err().contains("lebih baru"));
+        // gagal = koleksi tidak berubah, tidak ada backup "sebelum-pulihkan"
+        assert!(restore_backup(&mut conn, &db, &newer).is_err());
+        assert_eq!(all_books(&conn).unwrap().len(), 4);
+        assert!(!backup_dir(&db).exists());
+    }
+
+    #[test]
+    fn import_gabungkan_dari_file_backup_db() {
+        let dir = temp_dir("import_db");
+        let db = dir.join("books.db");
+        let mut conn = init_db(&db).unwrap();
+        seed(&conn);
+        let backup = backup_manual(&conn, &db).unwrap();
+        conn.execute("DELETE FROM books WHERE title = 'Wee!!!'", []).unwrap();
+        conn.execute("INSERT INTO books (title) VALUES ('Buku Baru')", []).unwrap();
+
+        let p = preview_import(&conn, &backup).unwrap();
+        assert_eq!((p.source.as_str(), p.total, p.new_count, p.same_count), ("db", 4, 1, 3));
+        let r = apply_import(&mut conn, &db, &backup, false).unwrap();
+        assert_eq!(r.added, 1);
+        // Menggabungkan: buku yang ditambahkan setelah backup tetap ada
+        let t = titles(&conn);
+        assert!(t.contains(&"Wee!!!".to_string()) && t.contains(&"Buku Baru".to_string()));
+        // File backup tidak berubah dan tidak ada file sementara yang tertinggal di folder backup
+        assert_eq!(inspect_backup(&backup).unwrap().1, 4);
+    }
+
     /// Uji dengan database asli: BOOK_MANAGER_TEST_DB=/path/books.db cargo test -- --ignored
     #[test]
     #[ignore]
@@ -567,6 +778,24 @@ mod tests {
         for (x, y) in a.iter().zip(&b) {
             assert!(same_content(x, y), "{} berbeda", x.title);
             assert_eq!(x.created_at, y.created_at);
+        }
+
+        // Backup lalu pulihkan: isi kembali persis
+        let mut conn = conn;
+        let backup = backup_manual(&conn, &db).unwrap();
+        conn.execute("DELETE FROM books", []).unwrap();
+        let r = restore_backup(&mut conn, &db, &backup).unwrap();
+        assert_eq!(r.book_count, n);
+        for (x, y) in a.iter().zip(&all_books(&conn).unwrap()) {
+            assert!(same_content(x, y) && x.id == y.id, "{} berbeda setelah dipulihkan", x.title);
+        }
+
+        // Opsional: pulihkan dari database versi lama (mis. sebelum fitur seri)
+        if let Ok(old) = std::env::var("BOOK_MANAGER_TEST_DB_OLD") {
+            let (v, m) = inspect_backup(Path::new(&old)).unwrap();
+            let r = restore_backup(&mut conn, &db, Path::new(&old)).unwrap();
+            let with_series = all_books(&conn).unwrap().iter().filter(|b| b.series.is_some()).count();
+            println!("DB lama: schema v{v}, {m} buku -> dipulihkan {} buku, {with_series} punya seri", r.book_count);
         }
         println!("OK: {n} buku, folder uji {}", dir.display());
     }

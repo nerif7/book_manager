@@ -1,7 +1,8 @@
 import { useEffect, useState } from "react";
 import { DataMenu, type Notice } from "./components/DataMenu";
 import { ImportDialog } from "./components/ImportDialog";
-import type { ImportPreview } from "./lib/dataApi";
+import { RestoreDialog } from "./components/RestoreDialog";
+import { fileName, type BackupInfo, type ImportPreview } from "./lib/dataApi";
 import type { Book, BookFormData } from "./types";
 import { useBookStore, useFilteredBooks } from "./store/bookStore";
 import { BookCard } from "./components/BookCard";
@@ -21,6 +22,7 @@ export default function App() {
   const [viewMode, setViewMode] = useState<ViewMode>("list");
   const [notice, setNotice] = useState<Notice | null>(null);
   const [importPreview, setImportPreview] = useState<ImportPreview | null>(null);
+  const [restoreInfo, setRestoreInfo] = useState<BackupInfo | null>(null);
 
   // Notifikasi sukses hilang sendiri; error tetap sampai ditutup.
   useEffect(() => {
@@ -61,7 +63,7 @@ export default function App() {
     <div className="min-h-screen bg-slate-950 text-slate-100">
       <header className="bg-slate-900 border-b border-slate-800 px-6 py-4 shadow-lg flex items-center justify-between gap-4">
         <h1 className="text-xl font-bold text-indigo-400">My Book Collection</h1>
-        <DataMenu onNotice={setNotice} onImportPreview={setImportPreview} />
+        <DataMenu onNotice={setNotice} onImportPreview={setImportPreview} onRestorePick={setRestoreInfo} />
       </header>
 
       <main className="max-w-4xl mx-auto px-4 py-6">
@@ -126,6 +128,22 @@ export default function App() {
             setNotice({
               kind: "success",
               text: `Import selesai: ${r.added} ditambah, ${r.updated} diperbarui, ${r.skipped} dilewati.`,
+            });
+          }}
+        />
+      )}
+
+      {restoreInfo && (
+        <RestoreDialog
+          info={restoreInfo}
+          onClose={() => setRestoreInfo(null)}
+          onDone={(r) => {
+            setRestoreInfo(null);
+            setOpenSeries(null);
+            fetchBooks();
+            setNotice({
+              kind: "success",
+              text: `Dipulihkan: ${r.book_count} buku. Isi sebelumnya disimpan di ${fileName(r.backup_path)}.`,
             });
           }}
         />

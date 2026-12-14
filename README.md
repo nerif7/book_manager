@@ -9,7 +9,7 @@ Built with **Tauri 2** (Rust backend) and **React + TypeScript** (frontend), so 
 ## Features
 
 **Collection**
-- **Add, edit and delete books** through a form: title, series, volume, author, publisher, year, pages, genre, ISBN, status, rating and notes.
+- **Add, edit and delete books** through a form: title, series, volume, author, publisher, year, pages, genre, ISBN, status, rating and notes. Delete from the edit form (works in every view) or with the trash icon in list view; both ask for a second click to confirm.
 - **Cover images** from an image URL or a local image file.
 - **Reading status**: Unread, Reading or Finished.
 - **Rating** from 1 to 5 stars.
@@ -25,10 +25,13 @@ Built with **Tauri 2** (Rust backend) and **React + TypeScript** (frontend), so 
 
 **Backup, export & import** (the *Data* menu in the header)
 - **Back up now**: copies the database into a `backup/` folder next to `books.db`. The 5 most recent manual backups are kept.
-- **Automatic backups** before every schema migration and before every import. These are never deleted automatically.
+- **Restore from backup**: pick a `.db` file from the backup folder and the whole collection is replaced by its contents. The current state is backed up first. Backups from older schema versions are migrated automatically.
+- **Automatic backups** before every schema migration, import and restore. These are never deleted automatically.
 - **Export JSON**: the complete collection; can be imported again.
 - **Export CSV**: for Excel or Google Sheets (UTF-8, comma-separated). Not meant for re-importing.
-- **Import JSON**: shows a summary first (new / identical / different), then lets you add only new books or also overwrite the ones that differ. Books are matched by ISBN, or by title when the ISBN is empty, so importing the same file twice never creates duplicates.
+- **Import (merge)** from a JSON export **or a `.db` backup**: shows a summary first (new / identical / different), then lets you add only new books or also overwrite the ones that differ. Nothing in the collection is deleted. Books are matched by ISBN, or by title when the ISBN is empty, so importing the same file twice never creates duplicates.
+
+> **Restore or import?** *Restore* puts the collection back exactly as it was in the backup (books added since then disappear). *Import* only adds or updates books and never removes any.
 
 **Finding & sorting**
 - **Search** by title, series, author or genre.
@@ -74,6 +77,8 @@ To run the export/import round-trip test against a real database (it works on a 
 ```bash
 cd src-tauri
 BOOK_MANAGER_TEST_DB=/path/to/books.db cargo test -- --ignored --nocapture
+# optionally also restore from an older database:
+BOOK_MANAGER_TEST_DB=... BOOK_MANAGER_TEST_DB_OLD=/path/to/old.db cargo test -- --ignored --nocapture
 ```
 
 ## Building the installer
@@ -108,8 +113,9 @@ Use **Data → Back up now**, or copy `books.db` while the app is closed. Backup
 | `books_<date>.db` | *Back up now* | The 5 most recent |
 | `sebelum-migrasi-v<N>_<date>.db` | Automatically, before a schema migration | Always |
 | `sebelum-import_<date>.db` | Automatically, before an import | Always |
+| `sebelum-pulihkan_<date>.db` | Automatically, before a restore | Always |
 
-To restore, close the app and copy a backup over `books.db`.
+To restore, use **Data → Restore from backup…**. If the app won't start at all, close it and copy a backup over `books.db` by hand.
 
 Covers picked from local files are stored inside the database, so the file (and its backups) can get fairly large.
 
@@ -139,6 +145,7 @@ book_manager/
 │   │   ├── Toolbar.tsx          # Search, add, filter, sort, view switcher
 │   │   ├── DataMenu.tsx         # Backup / export / import menu
 │   │   ├── ImportDialog.tsx     # Import summary & options
+│   │   ├── RestoreDialog.tsx    # Restore confirmation
 │   │   ├── BookCard.tsx         # List view card
 │   │   ├── BookGridCard.tsx     # Grid view card ("Vol. N" label)
 │   │   ├── SeriesView.tsx       # All series
@@ -153,7 +160,7 @@ book_manager/
     ├── src/
     │   ├── lib.rs               # App setup & database location
     │   ├── db.rs                # Schema, migrations, backup before migrating
-    │   ├── data.rs              # Backup, export (JSON/CSV), import (JSON) + tests
+    │   ├── data.rs              # Backup, restore, export (JSON/CSV), import (JSON/.db) + tests
     │   ├── series.rs            # Series & volume detection from titles (migration)
     │   ├── models.rs            # Book struct
     │   └── commands.rs          # Tauri commands + validation
@@ -171,8 +178,10 @@ The frontend calls the backend through `invoke()` from `@tauri-apps/api`:
 | `backup_db` | Back up the database; returns the backup's path |
 | `open_backup_folder` | Open the backup folder in Explorer |
 | `export_books` | Save dialog, then write JSON or CSV; returns the path or `null` if cancelled |
-| `preview_import` | Open dialog, then summarize what an import would do (changes nothing) |
+| `preview_import` | Open dialog (`.json` or `.db`), then summarize what an import would do (changes nothing) |
 | `apply_import` | Import a previewed file; returns counts and the automatic backup's path |
+| `pick_restore_file` | Open dialog in the backup folder, then check the chosen `.db` (changes nothing) |
+| `apply_restore` | Replace the collection with a backup; returns the book count and the automatic backup's path |
 
 The backend validates data before saving: a title is required, the status must be valid, ratings are 1–5, and pages and volume can't be negative. Series names are matched to the spelling already in the database.
 

@@ -1,5 +1,8 @@
 import { useEffect, useRef, useState } from "react";
-import { backupDb, exportBooks, fileName, openBackupFolder, previewImport, type ImportPreview } from "../lib/dataApi";
+import {
+  backupDb, exportBooks, fileName, openBackupFolder, pickRestoreFile, previewImport,
+  type BackupInfo, type ImportPreview,
+} from "../lib/dataApi";
 import { errorMessage } from "../store/bookStore";
 
 export type Notice = { kind: "success" | "error"; text: string };
@@ -7,10 +10,11 @@ export type Notice = { kind: "success" | "error"; text: string };
 interface Props {
   onNotice: (n: Notice) => void;
   onImportPreview: (p: ImportPreview) => void;
+  onRestorePick: (info: BackupInfo) => void;
 }
 
 /** Menu "Data" di header: backup, export, import. */
-export function DataMenu({ onNotice, onImportPreview }: Props) {
+export function DataMenu({ onNotice, onImportPreview, onRestorePick }: Props) {
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
@@ -49,6 +53,14 @@ export function DataMenu({ onNotice, onImportPreview }: Props) {
       },
     },
     {
+      label: "Pulihkan dari backup…",
+      hint: "Kembalikan seluruh koleksi ke isi file backup",
+      action: async () => {
+        const info = await pickRestoreFile();
+        if (info) onRestorePick(info);
+      },
+    },
+    {
       label: "Buka folder backup",
       hint: "5 backup manual terakhir + backup otomatis",
       action: () => openBackupFolder(),
@@ -70,8 +82,8 @@ export function DataMenu({ onNotice, onImportPreview }: Props) {
       },
     },
     {
-      label: "Import JSON…",
-      hint: "Dari file export Book Manager",
+      label: "Import (gabungkan)…",
+      hint: "Dari export .json atau backup .db, tanpa menghapus",
       action: async () => {
         const preview = await previewImport();
         if (preview) onImportPreview(preview);
@@ -98,7 +110,7 @@ export function DataMenu({ onNotice, onImportPreview }: Props) {
               role="menuitem"
               onClick={() => run(it.action)}
               className={`w-full text-left px-4 py-2 hover:bg-slate-700/70 transition-colors ${
-                i === 2 || i === 4 ? "border-t border-slate-700/70" : ""
+                i === 3 || i === 5 ? "border-t border-slate-700/70" : ""
               }`}
             >
               <span className="block text-sm text-slate-100">{it.label}</span>

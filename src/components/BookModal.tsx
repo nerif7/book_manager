@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import type { Book, BookFormData, ReadStatus } from "../types";
 import { useBookStore, errorMessage } from "../store/bookStore";
 import { parseSeries, formatVolume } from "../lib/series";
@@ -50,7 +50,32 @@ function toInt(value: string): number | undefined {
 }
 
 export function BookModal({ book, preset, onClose }: Props) {
-  const { addBook, updateBook, books } = useBookStore();
+  const { addBook, updateBook, deleteBook, books } = useBookStore();
+  // Hapus perlu dua klik: klik pertama minta konfirmasi, batal sendiri setelah 4 detik.
+  const [confirmDelete, setConfirmDelete] = useState(false);
+  const [deleting, setDeleting] = useState(false);
+  useEffect(() => {
+    if (!confirmDelete) return;
+    const t = setTimeout(() => setConfirmDelete(false), 4000);
+    return () => clearTimeout(t);
+  }, [confirmDelete]);
+
+  async function handleDelete() {
+    if (!book?.id || deleting) return;
+    if (!confirmDelete) {
+      setConfirmDelete(true);
+      return;
+    }
+    setDeleting(true);
+    const ok = await deleteBook(book.id);
+    if (ok) {
+      onClose();
+    } else {
+      setDeleting(false);
+      setConfirmDelete(false);
+      setError("Buku gagal dihapus. Lihat pesan di atas daftar buku.");
+    }
+  }
   // Modal di-mount ulang setiap dibuka, jadi isi awal cukup dihitung sekali di sini.
   const [form, setForm] = useState<BookFormData>(() =>
     book ? bookToForm(book) : { ...empty, ...preset }
@@ -315,6 +340,17 @@ export function BookModal({ book, preset, onClose }: Props) {
           )}
 
           <div className="flex gap-2 pt-2">
+            {isEdit && (
+              <button type="button" onClick={handleDelete} disabled={deleting || saving}
+                title={confirmDelete ? "Klik sekali lagi untuk menghapus" : "Hapus buku ini"}
+                className={`px-3 py-2 rounded-lg text-sm transition-colors disabled:opacity-60 ${
+                  confirmDelete
+                    ? "bg-red-600 text-white hover:bg-red-500 font-medium"
+                    : "border border-red-900/70 text-red-400 hover:bg-red-950/60 hover:text-red-300"
+                }`}>
+                {deleting ? "Menghapus..." : confirmDelete ? "Yakin hapus?" : "🗑️ Hapus"}
+              </button>
+            )}
             <button type="button" onClick={onClose}
               className="flex-1 py-2 border border-slate-600 text-slate-400 rounded-lg text-sm hover:bg-slate-700 transition-colors">
               Batal

@@ -37,6 +37,8 @@ pub fn run() {
             commands::export_books,
             commands::preview_import,
             commands::apply_import,
+            commands::pick_restore_file,
+            commands::apply_restore,
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");
