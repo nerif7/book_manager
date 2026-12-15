@@ -236,7 +236,7 @@ pub fn read_import_file(path: &Path) -> Result<(Vec<Book>, Option<String>), Stri
     }
     serde_json::from_str::<Vec<Book>>(text)
         .map(|books| (books, None))
-        .map_err(|e| format!("File bukan export Book Manager yang valid: {e}"))
+        .map_err(|e| format!("File bukan export Tsundoku yang valid: {e}"))
 }
 
 fn clean(s: &Option<String>) -> Option<String> {
@@ -402,11 +402,11 @@ fn is_sqlite_file(path: &Path) -> bool {
         .unwrap_or(false)
 }
 
-/// Pastikan file adalah database Book Manager yang utuh dan tidak lebih baru dari aplikasi.
+/// Pastikan file adalah database Tsundoku yang utuh dan tidak lebih baru dari aplikasi.
 /// Dibuka read-only, jadi file tidak berubah. Mengembalikan (versi schema, jumlah buku).
 pub fn inspect_backup(path: &Path) -> Result<(i64, usize), String> {
     if !is_sqlite_file(path) {
-        return Err("File ini bukan database Book Manager (.db).".into());
+        return Err("File ini bukan database Tsundoku (.db).".into());
     }
     let conn = Connection::open_with_flags(path, OpenFlags::SQLITE_OPEN_READ_ONLY)
         .map_err(|e| format!("Gagal membuka file backup: {e}"))?;
@@ -420,7 +420,7 @@ pub fn inspect_backup(path: &Path) -> Result<(i64, usize), String> {
         .query_row("SELECT COUNT(*) > 0 FROM pragma_table_info('books') WHERE name = 'title'", [], |r| r.get(0))
         .map_err(|e| e.to_string())?;
     if !has_books {
-        return Err("File ini database SQLite, tetapi bukan database Book Manager.".into());
+        return Err("File ini database SQLite, tetapi bukan database Tsundoku.".into());
     }
     let version: i64 = conn.query_row("PRAGMA user_version", [], |r| r.get(0)).map_err(|e| e.to_string())?;
     if version > SCHEMA_VERSION {
@@ -440,7 +440,7 @@ fn read_books_from_db(path: &Path) -> Result<Vec<Book>, String> {
         .duration_since(std::time::UNIX_EPOCH)
         .map(|d| d.as_nanos())
         .unwrap_or_default();
-    let tmp = std::env::temp_dir().join(format!("book_manager_baca_{}_{nanos}.db", std::process::id()));
+    let tmp = std::env::temp_dir().join(format!("tsundoku_baca_{}_{nanos}.db", std::process::id()));
     fs::copy(path, &tmp).map_err(|e| format!("Gagal membaca file backup: {e}"))?;
     let result = open_db(&tmp, false)
         .map_err(|e| format!("Gagal membaca file backup: {e}"))
@@ -717,10 +717,10 @@ mod tests {
         let txt = dir.join("bukan.db");
         fs::write(&txt, "halo").unwrap();
         assert!(inspect_backup(&txt).unwrap_err().contains("bukan database"));
-        // SQLite tapi bukan Book Manager
+        // SQLite tapi bukan Tsundoku
         let other = dir.join("lain.db");
         Connection::open(&other).unwrap().execute_batch("CREATE TABLE x (a);").unwrap();
-        assert!(inspect_backup(&other).unwrap_err().contains("bukan database Book Manager"));
+        assert!(inspect_backup(&other).unwrap_err().contains("bukan database Tsundoku"));
         // schema lebih baru
         let newer = dir.join("baru.db");
         fs::copy(&db, &newer).unwrap();

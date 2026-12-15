@@ -224,7 +224,7 @@ pub async fn preview_import(app: AppHandle, state: State<'_, DbState>) -> Result
         .dialog()
         .file()
         .set_title("Pilih file export (.json) atau backup (.db)")
-        .add_filter("Export / backup Book Manager", &["json", "db"])
+        .add_filter("Export / backup Tsundoku", &["json", "db"])
         .blocking_pick_file()
     else {
         return Ok(None);
@@ -259,7 +259,7 @@ pub async fn pick_restore_file(
         .dialog()
         .file()
         .set_title("Pilih file backup untuk dipulihkan")
-        .add_filter("Backup Book Manager", &["db"]);
+        .add_filter("Backup Tsundoku", &["db"]);
     if dir.is_dir() {
         dialog = dialog.set_directory(&dir);
     }

@@ -1,6 +1,8 @@
-# 📚 Book Manager
+<img src="public/icon.svg" width="72" alt="Tsundoku icon">
 
-A desktop app for managing a personal book collection, built with series in mind (light novels, manga). Track what you own, reading status, ratings and notes, and see your progress through each series. All data stays local in a SQLite file: no server, no account.
+# Tsundoku
+
+**Tsundoku** (積ん読, Japanese for letting unread books pile up) is a desktop app for managing a personal book collection, built with series in mind (light novels, manga). Track what you own, reading status, ratings and notes, and see your progress through each series. All data stays local in a SQLite file: no server, no account.
 
 Built with **Tauri 2** (Rust backend) and **React + TypeScript** (frontend), so it's lightweight and the installer is small.
 
@@ -53,7 +55,7 @@ Built with **Tauri 2** (Rust backend) and **React + TypeScript** (frontend), so 
 
 - [Node.js](https://nodejs.org/) (LTS)
 - [Rust](https://www.rust-lang.org/tools/install) (via `rustup`)
-- Tauri's prerequisites for your OS. On Windows: **Microsoft C++ Build Tools** and **WebView2** (WebView2 is preinstalled on Windows 10/11). Full guide: <https://tauri.app/start/prerequisites/>
+- Tauri's prerequisites for your OS. On Windows: **Microsoft C++ Build Tools** and **WebView2** (WebView2 is preinstalled on Windows 10/11). On Linux (Debian/Ubuntu): `libwebkit2gtk-4.1-dev`, `libayatana-appindicator3-dev`, `librsvg2-dev`, `build-essential` and friends. Full guide: <https://tauri.app/start/prerequisites/>
 
 ## Development
 
@@ -87,7 +89,7 @@ BOOK_MANAGER_TEST_DB=... BOOK_MANAGER_TEST_DB_OLD=/path/to/old.db cargo test -- 
 npm run tauri build
 ```
 
-The Windows installer (NSIS, per-user install) ends up in:
+The Windows installer (NSIS, per-user install, e.g. `Tsundoku_0.2.0_x64-setup.exe`) ends up in:
 
 ```
 src-tauri/target/release/bundle/nsis/
@@ -137,7 +139,7 @@ The app makes a backup automatically before migrating (see above). A migrated da
 ## Project structure
 
 ```
-book_manager/
+tsundoku/
 ├── src/                         # React frontend
 │   ├── App.tsx                  # Main layout & view switching
 │   ├── types.ts                 # Book and related types
@@ -156,6 +158,7 @@ book_manager/
 │   ├── lib/series.ts            # Series & volume detection from titles (form autofill)
 │   ├── lib/dataApi.ts           # Backup / export / import commands
 │   └── store/bookStore.ts       # State (Zustand), filtering & sorting
+├── public/icon.svg              # App icon (favicon & header logo)
 └── src-tauri/                   # Rust backend
     ├── src/
     │   ├── lib.rs               # App setup & database location
@@ -164,6 +167,7 @@ book_manager/
     │   ├── series.rs            # Series & volume detection from titles (migration)
     │   ├── models.rs            # Book struct
     │   └── commands.rs          # Tauri commands + validation
+    ├── icons/icon-source.svg    # Icon source; regenerate the rest with `npx tauri icon src-tauri/icons/icon-source.svg`
     └── tauri.conf.json
 ```
 
@@ -196,7 +200,6 @@ The full feature plan, technical decisions and development log are in [`CLAUDE.m
 - Storing covers as local files (not needed yet: all covers are URLs; would protect against dead links and keep the database small if many covers come from local files)
 
 **Ideas**
-- App identity: a proper name instead of `tauri-app`, an icon, and a visible version number
 - Automatic daily backup when the app starts
 - Wishlist / ownership status (owned, wishlist, lent out) with "next volume not owned yet" on series cards
 - Detection of missing volumes in a series

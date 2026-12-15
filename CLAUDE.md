@@ -1,9 +1,9 @@
-# Book Manager — Project Log
+# Tsundoku (Book Manager) — Project Log
 
 ## Tujuan
-Aplikasi desktop PC untuk mengelola koleksi buku pribadi. Koleksi utama: light novel & manga terbitan Indonesia (m&c!, Phoenix Gramedia Indonesia, Haru), jadi fitur seri & volume adalah inti aplikasi.
+**Tsundoku** (repo: `tsundoku`, dulu `book_manager`) — aplikasi desktop PC untuk mengelola koleksi buku pribadi. Koleksi utama: light novel & manga terbitan Indonesia (m&c!, Phoenix Gramedia Indonesia, Haru), jadi fitur seri & volume adalah inti aplikasi.
 
-Repo: <https://github.com/nerif7/book_manager> · Folder kerja lokal: `E:\Private_project\book_manager` (Windows)
+Repo: <https://github.com/nerif7/tsundoku> · Folder kerja lokal: `E:\Private_project\book_manager` (Windows), `/home/nerif/projects/book_manager` (Linux)
 
 ---
 
@@ -53,7 +53,7 @@ Aplikasi dianggap cukup lengkap untuk dipakai sehari-hari. Rencana berikutnya **
 
 ### Rencana & ide (dibahas lain waktu)
 Cepat & langsung terasa:
-1. **Identitas aplikasi** — exe masih `tauri-app.exe`, ikon bawaan Tauri, header "My Book Collection" vs folder "Personal Library". Samakan nama (mis. "Personal Library"), ganti ikon, tampilkan nomor versi di aplikasi.
+1. ~~**Identitas aplikasi**~~ — selesai 2026-12-15: nama "Tsundoku", ikon sendiri, versi di header (lihat Progress 2026-12-15).
 2. **Backup otomatis harian** — saat aplikasi dibuka, kalau belum ada backup hari ini, buat otomatis; simpan ±7 backup harian terakhir.
 
 Fitur untuk koleksi LN:
@@ -67,7 +67,7 @@ Teknis:
 8. **GitHub Releases** — exe hasil build per versi diunggah, ada riwayat & bisa kembali ke versi lama.
 9. **Shortcut keyboard** — `Ctrl+N` tambah buku, `/` cari, `Esc` tutup form.
 
-Usulan urutan kalau dilanjutkan: 1 → 2 → 3.
+Usulan urutan kalau dilanjutkan: 2 → 3.
 
 ---
 
@@ -84,7 +84,7 @@ Form fields: Cover (URL atau file), Judul*, Seri, Volume, Penulis, Penerbit, Tah
 ## Struktur Proyek (Aktual)
 
 ```
-book_manager/
+tsundoku/
 ├── src/                      # React frontend
 │   ├── App.tsx               # Layout utama, banner error, pilih tampilan list/grid/seri/detail seri
 │   ├── types.ts              # Book, BookFormData, ReadStatus, SortKey
@@ -95,6 +95,7 @@ book_manager/
 │   ├── lib/series.ts         # Deteksi seri/volume dari judul (kembar dengan series.rs)
 │   ├── lib/dataApi.ts        # Pembungkus command backup/export/import
 │   └── store/bookStore.ts    # Zustand store + useFilteredBooks (filter & sort di client)
+├── public/icon.svg           # Ikon (favicon & logo header), salinan icon-source.svg
 ├── src-tauri/                # Rust backend
 │   ├── src/
 │   │   ├── main.rs
@@ -104,7 +105,8 @@ book_manager/
 │   │   ├── data.rs           # Backup (VACUUM INTO), pulihkan (backup API), export JSON/CSV, import JSON/.db + tes
 │   │   ├── series.rs         # Deteksi seri/volume dari judul (dipakai migrasi v1)
 │   │   └── commands.rs       # CRUD + validasi + backup_db / open_backup_folder / export_books / preview_import / apply_import / pick_restore_file / apply_restore
-│   └── tauri.conf.json
+│   ├── icons/icon-source.svg # Sumber ikon; semua icons/*.png, .ico, .icns dibuat darinya
+│   └── tauri.conf.json       # productName "Tsundoku", versi, jendela, bundle NSIS
 ├── README.md
 └── CLAUDE.md
 ```
@@ -224,6 +226,22 @@ Review repo + perbandingan dengan folder lokal: identik. Folder lokal di-`git in
 **Dokumentasi rencana**
 - [x] Prioritas lama (genre, sort tahun, deskripsi, cover lokal) ditandai ditunda beserta alasannya; 9 ide baru dicatat di "Rencana & ide"
 
+### 2026-12-15
+Pertama kali dijalankan di Linux (Ubuntu 26.04): semua dependency Tauri sudah ada, `npm ci` + `npm run tauri dev` langsung jalan. npm 11 memblokir install script esbuild, tapi esbuild tetap berfungsi (biner dari `@esbuild/linux-x64`).
+
+**Identitas aplikasi → "Tsundoku"** (Rencana & ide no. 1)
+- [x] Nama dipilih user dari 15 usulan: *tsundoku* (積ん読) = menumpuk buku yang belum dibaca
+- [x] `productName`, judul jendela, header, `<title>`: "Tsundoku". Paket Cargo `tauri-app` → `tsundoku` (exe `tsundoku.exe`), lib `tsundoku_lib`, paket npm `tsundoku`
+- [x] Ikon baru: tiga buku berdiri + satu buku bersandar di rak, warna indigo di latar slate (sesuai tema UI). Semua ukuran dibuat dengan `tauri icon`. Ikon juga dipakai sebagai favicon & logo di header
+- [x] Nomor versi tampil kecil di sebelah nama di header
+- [x] Versi dinaikkan 0.1.0 → **0.2.0** (rilis pertama dengan nama Tsundoku)
+- [x] Tag git `v0.2.0` (annotated) di commit ini; mulai sekarang setiap versi diberi tag `vX.Y.Z`
+- [x] Gambar sisa template dihapus: `public/vite.svg`, `public/tauri.svg`, `src/assets/react.svg`
+- [x] Teks yang terlihat user ikut diganti: filter dialog file ("Backup Tsundoku", "Export / backup Tsundoku") dan pesan error import/pulihkan ("bukan database Tsundoku"). Bundle NSIS diberi `publisher` "nerif7", `copyright` "© 2026 nerif7" + deskripsi (tampil di installer & "Apps & features" Windows)
+- Sengaja tidak diganti: `identifier` `com.bookmanager.app`, field `app` di export JSON, env var tes `BOOK_MANAGER_TEST_DB*`
+- [x] Repo GitHub di-rename user `book_manager` → `tsundoku` (URL lama dialihkan GitHub). Remote lokal: `git remote set-url origin git@github.com:nerif7/tsundoku.git` (Linux sudah; Windows perlu dijalankan sendiri)
+- **Saat memperbarui versi standalone di Windows**: taruh `tsundoku.exe` di `E:\dist\Personal Library\` lalu hapus `tauri-app.exe` yang lama. `books.db` & `backup/` tetap di tempatnya, jadi data tidak hilang. Shortcut lama yang menunjuk ke `tauri-app.exe` perlu dibuat ulang
+
 ---
 
 ## Panduan Kerja (untuk Claude & developer)
@@ -235,8 +253,10 @@ Review repo + perbandingan dengan folder lokal: identik. Folder lokal di-`git in
 - **Cek sebelum commit**: `npx tsc --noEmit`, `npm run build`, `cargo check` / `cargo test` di `src-tauri`, lalu coba `npm run tauri dev`. Uji dengan DB asli (pada salinan): `BOOK_MANAGER_TEST_DB=<path> cargo test -- --ignored --nocapture` (tambahkan `BOOK_MANAGER_TEST_DB_OLD=<db lama>` untuk menguji pulihkan dari schema lama).
 - **Backup**: folder `backup/` di sebelah `books.db`. Pulihkan lewat Data → Pulihkan dari backup; kalau aplikasi tidak bisa dibuka sama sekali, tutup aplikasi lalu salin file backup menimpa `books.db`. Sebelum mengubah DB secara manual, pakai Data → Backup sekarang.
 - **Format export JSON**: kalau struktur file berubah, naikkan `EXPORT_FORMAT_VERSION` di `data.rs`; file dengan versi lebih tinggi ditolak oleh aplikasi versi lama.
+- **Ikon**: sumbernya `src-tauri/icons/icon-source.svg`. Setelah mengubahnya, jalankan `npx tauri icon src-tauri/icons/icon-source.svg`, hapus folder `android/` & `ios/` yang ikut dibuat, lalu salin SVG ke `public/icon.svg` (favicon & logo di header, tanpa baris komentar).
+- **Versi**: ubah di `tauri.conf.json`, `Cargo.toml`, dan `package.json` (+ `package-lock.json`) bersamaan, lalu beri tag git `vX.Y.Z` pada commit-nya. Header membaca versi lewat `getVersion()` (dari `tauri.conf.json`), jadi di browser biasa (`npm run dev` tanpa Tauri) versi tidak tampil.
 - **Line ending**: file di repo disimpan LF (kecuali yang lama). Peringatan "LF will be replaced by CRLF" di Windows aman diabaikan.
-- **Database standalone (dipakai sehari-hari)**: `E:\dist\Personal Library\books.db`, di sebelah `tauri-app.exe`. Update = timpa exe saja, jangan hapus folder. Ubah data hanya saat aplikasi tertutup, dan simpan salinan sebelumnya.
+- **Database standalone (dipakai sehari-hari)**: `E:\dist\Personal Library\books.db`, di sebelah exe aplikasi (`tsundoku.exe`; sebelum 2026-12-15 `tauri-app.exe`). Update = timpa exe saja, jangan hapus folder. `books.db` dicari di folder exe, jadi nama exe bebas diganti asal foldernya sama. Ubah data hanya saat aplikasi tertutup, dan simpan salinan sebelumnya.
 - **Data di halaman Gramedia tidak selalu benar**: typo judul ("Run Trough") dan ilustrator ikut di kolom penulis ("Asato Asato/ Shirabii"). Cek ke sumber resmi sebelum menyalin.
 - **Data yang masih terbuka**: 3 "ISBN" 9 digit (`512402026` Aku Dimanjakan… 1, `512502028` Classroom of the Elite 03, `512402028` The Eminence in Shadow 2) adalah kode produk Gramedia, bukan ISBN. Sengaja dibiarkan sampai ISBN asli diambil dari buku fisiknya. Kolom `genre` masih kosong untuk semua buku.
 
@@ -244,5 +264,6 @@ Review repo + perbandingan dengan folder lokal: identik. Folder lokal di-`git in
 - Cover dari file disimpan sebagai data URL base64 di kolom `cover_url` → DB cepat membengkak. Pertimbangkan simpan file ke app data dir dan simpan path-nya saja.
 - Lokasi `books.db` saat ini di folder yang sama dengan `.exe` (fallback ke app data dir). Aman untuk install NSIS `currentUser`, tapi gagal di Program Files. Kalau dipindah, perlu migrasi file lama.
 - Field `description` ada di schema & tipe tetapi belum ada di form (ditunda).
-- Nama paket/exe masih `tauri-app` (lihat Rencana & ide no. 1).
+- `identifier` di `tauri.conf.json` sengaja tetap `com.bookmanager.app`: dipakai untuk app data dir (fallback lokasi DB). Mengubahnya = DB di app data dir lama tidak ditemukan.
+- Field `app` di export JSON tetap `"book_manager"` (tidak divalidasi saat import; dibiarkan supaya file lama & baru seragam).
 - `csp: null` di `tauri.conf.json` — set CSP kalau nanti memuat konten luar.

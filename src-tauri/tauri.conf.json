@@ -1,7 +1,7 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
-  "productName": "BookManager",
-  "version": "0.1.0",
+  "productName": "Tsundoku",
+  "version": "0.2.0",
   "identifier": "com.bookmanager.app",
   "build": {
     "beforeDevCommand": "npm run dev",
@@ -12,7 +12,7 @@
   "app": {
     "windows": [
       {
-        "title": "My Book Collection",
+        "title": "Tsundoku",
         "width": 900,
         "height": 680,
         "minWidth": 700,
@@ -26,6 +26,10 @@
   "bundle": {
     "active": true,
     "targets": ["nsis"],
+    "publisher": "nerif7",
+    "copyright": "© 2026 nerif7",
+    "shortDescription": "Tsundoku — koleksi buku pribadi",
+    "longDescription": "Aplikasi desktop untuk mengelola koleksi buku pribadi (light novel & manga): seri & volume, status baca, rating, catatan, backup, export & import.",
     "icon": [
       "icons/32x32.png",
       "icons/128x128.png",

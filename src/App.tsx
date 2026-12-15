@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { getVersion } from "@tauri-apps/api/app";
 import { DataMenu, type Notice } from "./components/DataMenu";
 import { ImportDialog } from "./components/ImportDialog";
 import { RestoreDialog } from "./components/RestoreDialog";
@@ -23,6 +24,12 @@ export default function App() {
   const [notice, setNotice] = useState<Notice | null>(null);
   const [importPreview, setImportPreview] = useState<ImportPreview | null>(null);
   const [restoreInfo, setRestoreInfo] = useState<BackupInfo | null>(null);
+  const [appVersion, setAppVersion] = useState<string | null>(null);
+
+  // Versi dari tauri.conf.json (versi exe yang sedang berjalan).
+  useEffect(() => {
+    getVersion().then(setAppVersion).catch(() => setAppVersion(null));
+  }, []);
 
   // Notifikasi sukses hilang sendiri; error tetap sampai ditutup.
   useEffect(() => {
@@ -62,7 +69,11 @@ export default function App() {
   return (
     <div className="min-h-screen bg-slate-950 text-slate-100">
       <header className="bg-slate-900 border-b border-slate-800 px-6 py-4 shadow-lg flex items-center justify-between gap-4">
-        <h1 className="text-xl font-bold text-indigo-400">My Book Collection</h1>
+        <div className="flex items-center gap-3">
+          <img src="/icon.svg" alt="" className="w-8 h-8" />
+          <h1 className="text-xl font-bold text-indigo-400">Tsundoku</h1>
+          {appVersion && <span className="text-xs text-slate-500 self-end mb-0.5">v{appVersion}</span>}
+        </div>
         <DataMenu onNotice={setNotice} onImportPreview={setImportPreview} onRestorePick={setRestoreInfo} />
       </header>
 
