@@ -45,19 +45,26 @@ Repo: <https://github.com/nerif7/tsundoku> · Folder kerja lokal: `E:\Private_pr
 ### Status per 2026-12-14
 Aplikasi dianggap cukup lengkap untuk dipakai sehari-hari. Rencana berikutnya **belum diprioritaskan** — dipakai dulu beberapa waktu, lalu dibahas lagi.
 
-### Ditunda (keputusan user, 2026-12-14)
+### Ditunda (keputusan user, 2026-12-14 & 2026-12-15)
+- ⭐ **PRIORITAS — Backup otomatis harian + folder kedua** (ditunda 2026-12-15, dulu Rencana no. 2). **Kerjakan ini pertama kali saat pengembangan dilanjutkan.**
+  - Saat aplikasi dibuka: kalau belum ada backup hari ini, buat `backup/otomatis_<tanggal>.db` (pola nama terpisah dari backup manual `books_…` dan `sebelum-…`), simpan ±7 terakhir.
+  - Yang paling penting: **salin juga ke folder kedua yang dipilih user** (mis. folder OneDrive/Google Drive yang tersinkron). Alasannya, `backup/` ada di disk yang sama dengan `books.db` (`E:\`), jadi disk rusak, laptop hilang, atau install ulang yang memformat E: menghapus DB dan semua backup sekaligus. Backup harian yang hanya lokal hanya melindungi dari salah edit/hapus yang baru disadari beberapa hari kemudian.
+  - Yang sudah terlindungi tanpa fitur ini: backup otomatis sebelum migrasi/import/pulihkan, hapus dua klik per buku, SQLite jarang rusak.
+  - Perlu diputuskan saat dikerjakan: jumlah yang disimpan (7?), lewati kalau koleksi kosong?, ada notifikasi atau diam?, tetap buat file kalau isi tidak berubah?, di mana pilihan folder kedua disimpan (file config di sebelah exe?).
+  - Sementara itu (saran ke user): sesekali Data → Export JSON lalu simpan ke cloud/flashdisk.
 - **Genre per seri & statistik genre** — genre masih kosong di semua buku. Ide: isi sekali per seri, berlaku ke semua volumenya.
 - **Sort berdasarkan tahun** — manfaatnya kecil: hampir semua buku terbit 2024–2026.
 - **Field deskripsi/sinopsis di form** — kolom `description` sudah ada di DB.
 - **Cover sebagai file lokal** — belum ada masalah: semua 56 cover masih URL (DB 36 KB). Bengkak hanya terjadi untuk cover dari file (base64 ≈ +33% ukuran gambar, mis. 56 × 300 KB ≈ 22 MB, ikut tersalin di setiap backup). Ambil lagi kalau ada URL cover yang mati atau cover dari file mulai sering dipakai. Perlu ikut dipikirkan: folder `covers/` di backup, pulihkan, dan export.
+- **Wishlist / status kepemilikan** (ditunda 2026-12-15, dulu Rencana no. 3) — Punya / Wishlist / Dipinjamkan (ke siapa). Kartu seri bisa menampilkan "Vol. 7 belum punya"; "+ Vol. N" bisa langsung ke wishlist. Butuh migrasi schema v2.
 
 ### Rencana & ide (dibahas lain waktu)
 Cepat & langsung terasa:
 1. ~~**Identitas aplikasi**~~ — selesai 2026-12-15: nama "Tsundoku", ikon sendiri, versi di header (lihat Progress 2026-12-15).
-2. **Backup otomatis harian** — saat aplikasi dibuka, kalau belum ada backup hari ini, buat otomatis; simpan ±7 backup harian terakhir.
+2. ~~**Backup otomatis harian**~~ — dipindah ke "Ditunda" sebagai ⭐ prioritas (2026-12-15).
 
 Fitur untuk koleksi LN:
-3. **Wishlist / status kepemilikan** — Punya / Wishlist / Dipinjamkan (ke siapa). Kartu seri bisa menampilkan "Vol. 7 belum punya"; "+ Vol. N" bisa langsung ke wishlist. Butuh migrasi schema v2.
+3. ~~**Wishlist / status kepemilikan**~~ — dipindah ke "Ditunda" (2026-12-15).
 4. **Deteksi volume yang terlewat** — mis. punya Vol. 1–3 & 5 → tandai Vol. 4.
 5. **Tanggal beli & harga** — statistik pengeluaran per bulan/tahun.
 6. **Tanggal mulai & selesai baca** — statistik buku selesai per tahun, target baca tahunan.
@@ -67,7 +74,7 @@ Teknis:
 8. **GitHub Releases** — exe hasil build per versi diunggah, ada riwayat & bisa kembali ke versi lama.
 9. **Shortcut keyboard** — `Ctrl+N` tambah buku, `/` cari, `Esc` tutup form.
 
-Usulan urutan kalau dilanjutkan: 2 → 3.
+Usulan urutan kalau dilanjutkan: ⭐ backup harian + folder kedua (lihat "Ditunda"), lalu pilih dari 4–9.
 
 ---
 

@@ -194,14 +194,14 @@ The backend validates data before saving: a title is required, the status must b
 The full feature plan, technical decisions and development log are in [`CLAUDE.md`](./CLAUDE.md) (Indonesian). Nothing is scheduled yet; these are the ideas on the list:
 
 **On hold**
+- ⭐ Priority when development resumes: automatic daily backup when the app starts, with a copy to a second folder of your choice (e.g. a synced cloud folder), since the `backup/` folder sits on the same disk as the database
 - Genre per series and genre stats
 - Sorting by year
 - Description/synopsis field in the form
 - Storing covers as local files (not needed yet: all covers are URLs; would protect against dead links and keep the database small if many covers come from local files)
+- Wishlist / ownership status (owned, wishlist, lent out) with "next volume not owned yet" on series cards
 
 **Ideas**
-- Automatic daily backup when the app starts
-- Wishlist / ownership status (owned, wishlist, lent out) with "next volume not owned yet" on series cards
 - Detection of missing volumes in a series
 - Purchase date and price, with spending stats
 - Reading start/finish dates, books finished per year and a yearly reading goal
