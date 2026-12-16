@@ -1,6 +1,6 @@
 [package]
 name = "tsundoku"
-version = "0.2.0"
+version = "0.3.0"
 description = "Tsundoku — koleksi buku pribadi (light novel & manga)"
 authors = ["nerif7"]
 edition = "2021"

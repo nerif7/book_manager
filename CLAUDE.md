@@ -269,6 +269,7 @@ Repo lokal Windows diperbarui ke `v0.2.0`, remote diganti ke `tsundoku`, folder 
 - [x] **Tampilan Seri jadi "rak buku"** dan jadi tampilan default saat aplikasi dibuka: satu rak per seri (volume berjajar, bisa digeser ke samping), garis hijau = selesai, pita emas = sedang dibaca, slot "+ Vol. N" di ujung rak; buku tanpa seri di rak bertingkat
 - [x] Form buku & dialog: kerangka `Dialog` bersama (Esc menutup), form lebih lebar dengan sampul di kiri, status = tombol pilihan, rating = bintang yang bisa diklik
 - [x] Ikon aplikasi diganti warna Washi; semua emoji di UI diganti ikon SVG; `src/App.css` (sisa template, tidak di-import) dihapus
+- [x] Versi dinaikkan 0.2.0 → **0.3.0** (rilis tema Washi) di `tauri.conf.json`, `Cargo.toml`, `Cargo.lock`, `package.json`, `package-lock.json`; tag `v0.3.0`
 
 ---
 
