@@ -1,0 +1,91 @@
+# Membuat draft GitHub Release berisi tsundoku.exe portable.
+#
+# Otomatis : push tag versi, mis.  git tag -a v0.4.0 -m "..." && git push origin v0.4.0
+# Manual   : tab Actions -> Release -> Run workflow, isi tag yang sudah ada (mis. v0.3.0)
+#
+# Release dibuat sebagai DRAFT: periksa, tulis catatan rilis, lalu klik Publish sendiri.
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Tag yang sudah ada, mis. v0.3.0"
+        required: true
+
+jobs:
+  release:
+    runs-on: windows-latest
+    timeout-minutes: 45
+    permissions:
+      contents: write # hanya job ini yang boleh membuat release
+    env:
+      TAG: ${{ github.event.inputs.tag || github.ref_name }}
+    steps:
+      # Kode aplikasi dari tag yang dirilis.
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ env.TAG }}
+
+      # Skrip pemeriksa dari commit workflow ini, supaya tag lama (mis. v0.3.0)
+      # yang belum punya folder scripts/ tetap bisa dirilis lewat Run workflow.
+      - uses: actions/checkout@v7
+        with:
+          path: _ci
+          sparse-checkout: scripts
+
+      - uses: actions/setup-node@v6
+        with:
+          node-version: lts/*
+          cache: npm
+
+      - name: Install dependensi frontend
+        run: npm ci
+
+      - name: Versi di file cocok dengan tag
+        run: node _ci/scripts/check-version.mjs "$env:TAG"
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - uses: swatinem/rust-cache@v2
+        with:
+          workspaces: "./src-tauri -> target"
+
+      # --no-bundle: hanya exe portable, tanpa installer NSIS.
+      # (Installer memasang ke folder lain dan membuat books.db baru yang kosong.)
+      - name: Build tsundoku.exe
+        run: npm run tauri build -- --no-bundle
+
+      - name: Siapkan file release
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force out | Out-Null
+          Copy-Item src-tauri/target/release/tsundoku.exe out/tsundoku.exe
+          $hash = (Get-FileHash out/tsundoku.exe -Algorithm SHA256).Hash.ToLower()
+          "$hash  tsundoku.exe" | Out-File -Encoding ascii out/tsundoku.exe.sha256
+          Get-ChildItem out
+
+      - name: Buat atau perbarui draft release
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          $notes = @"
+          ## Cara memperbarui
+          1. Tutup Tsundoku.
+          2. Unduh ``tsundoku.exe`` di bawah, lalu timpa ``tsundoku.exe`` lama di folder aplikasimu (mis. ``E:\dist\Personal Library\``).
+          3. Jangan hapus ``books.db`` dan folder ``backup\`` di sebelahnya.
+
+          Windows mungkin menampilkan "Windows protected your PC" karena exe tidak bertanda tangan: klik **More info** lalu **Run anyway**.
+
+          ## Perubahan
+          _Isi sebelum Publish._
+          "@
+          gh release view $env:TAG *> $null
+          if ($LASTEXITCODE -eq 0) {
+            gh release upload $env:TAG out/tsundoku.exe out/tsundoku.exe.sha256 --clobber
+          } else {
+            gh release create $env:TAG out/tsundoku.exe out/tsundoku.exe.sha256 --draft --title "Tsundoku $env:TAG" --notes $notes --verify-tag
+          }

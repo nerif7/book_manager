@@ -25,3 +25,17 @@ dist-ssr
 # Rust / Tauri
 src-tauri/target/
 src-tauri/gen/
+
+# Rahasia (token Cloudflare dll.) tidak boleh masuk repo public ini
+.env
+.env.*
+*.pem
+*.key
+secrets/
+*secret*.json
+*credentials*.json
+
+# Database & backup pribadi
+*.db
+backup/
+covers/
