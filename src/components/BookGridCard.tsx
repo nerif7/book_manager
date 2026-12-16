@@ -1,5 +1,6 @@
 import type { Book } from "../types";
 import { StatusBadge } from "./StatusBadge";
+import { Cover } from "./Cover";
 import { formatVolume } from "../lib/series";
 
 interface Props {
@@ -9,37 +10,33 @@ interface Props {
 
 export function BookGridCard({ book, onEdit }: Props) {
   return (
-    <div
+    <button
       onClick={() => onEdit(book)}
-      className="bg-surface rounded-xl border border-line overflow-hidden hover:border-line-strong hover:bg-surface transition-all cursor-pointer group"
+      title={book.title}
+      className="group flex flex-col text-left bg-surface rounded-lg border border-line overflow-hidden hover:border-line-strong hover:-translate-y-0.5 transition-all focus:outline-none focus-visible:ring-2 focus-visible:ring-accent"
     >
-      {/* Cover */}
-      <div className="relative aspect-[2/3] bg-sunken overflow-hidden">
+      <div className="relative">
         {book.volume != null && (
           <span className="absolute top-1.5 left-1.5 z-10 text-xs font-medium bg-surface/90 text-ink px-1.5 py-0.5 rounded">
             Vol. {formatVolume(book.volume)}
           </span>
         )}
-        {book.cover_url ? (
-          <img
-            src={book.cover_url}
-            alt={book.title}
-            className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
-          />
-        ) : (
-          <div className="w-full h-full flex items-center justify-center text-3xl text-muted">
-            📚
-          </div>
-        )}
+        <Cover
+          url={book.cover_url}
+          title={book.title}
+          className="aspect-[2/3]"
+          initialClass="text-4xl"
+          imgClassName="group-hover:scale-[1.03] transition-transform duration-300"
+        />
       </div>
 
-      {/* Info */}
       <div className="p-2 space-y-1.5">
-        <p className="font-display text-xs font-semibold text-ink line-clamp-2 leading-tight">
+        <p className="font-display text-sm font-semibold text-ink line-clamp-2 leading-snug">
           {book.title}
         </p>
+        {book.author && <p className="text-xs text-muted truncate">{book.author}</p>}
         <StatusBadge status={book.status} />
       </div>
-    </div>
+    </button>
   );
 }

@@ -22,7 +22,7 @@ export default function App() {
   const [modalOpen, setModalOpen] = useState(false);
   const [editBook, setEditBook] = useState<Book | undefined>();
   const [preset, setPreset] = useState<Partial<BookFormData> | undefined>();
-  const [viewMode, setViewMode] = useState<ViewMode>("list");
+  const [viewMode, setViewMode] = useState<ViewMode>("series"); // dibuka sebagai rak buku per seri
   const [notice, setNotice] = useState<Notice | null>(null);
   const [importPreview, setImportPreview] = useState<ImportPreview | null>(null);
   const [restoreInfo, setRestoreInfo] = useState<BackupInfo | null>(null);

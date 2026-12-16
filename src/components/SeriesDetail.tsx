@@ -2,6 +2,7 @@ import type { Book, BookFormData } from "../types";
 import { useBookStore } from "../store/bookStore";
 import { BookGridCard } from "./BookGridCard";
 import { nextVolumePreset, type SeriesGroup } from "./SeriesView";
+import { ChevronLeftIcon, PlusIcon } from "./icons";
 
 const statusFilterLabel: Record<string, string> = {
   unread: "Belum Dibaca",
@@ -28,9 +29,10 @@ export function SeriesDetail({ name, allBooks, onBack, onEdit, onAddNext }: Prop
   const backButton = (
     <button
       onClick={onBack}
-      className="text-xs text-muted hover:text-ink transition-colors"
+      className="h-8 inline-flex items-center gap-1 pl-1 pr-3 rounded-lg text-sm text-muted hover:text-ink hover:bg-sunken transition-colors"
     >
-      ← Semua seri
+      <ChevronLeftIcon />
+      Semua seri
     </button>
   );
 
@@ -57,25 +59,26 @@ export function SeriesDetail({ name, allBooks, onBack, onEdit, onAddNext }: Prop
     <div className="space-y-4">
       {backButton}
 
-      <div className="bg-surface rounded-xl border border-line p-4">
+      <div className="bg-surface rounded-lg border border-line p-4">
         <div className="flex items-start justify-between gap-4">
           <div className="min-w-0">
-            <h2 className="font-display text-lg font-semibold text-ink leading-tight">{group.name}</h2>
-            <p className="text-xs text-muted mt-1">
+            <h2 className="font-display text-xl font-semibold text-ink leading-tight">{group.name}</h2>
+            <p className="text-sm text-muted mt-1">
               {[authors, publishers, `${volumes.length} volume`].filter(Boolean).join(" · ")}
             </p>
           </div>
           <button
             onClick={() => onAddNext(nextVolumePreset(group))}
-            className="shrink-0 px-3 py-1.5 rounded-lg text-xs font-medium border border-dashed border-line-strong text-ink-soft hover:text-accent hover:border-accent transition-colors"
+            className="shrink-0 h-8 inline-flex items-center gap-1.5 px-3 rounded-lg text-sm font-medium border border-dashed border-line-strong text-ink-soft hover:text-accent hover:border-accent transition-colors"
           >
-            + Vol. {nextVol}
+            <PlusIcon size={14} />
+            Vol. {nextVol}
           </button>
         </div>
 
         <div className="flex items-center gap-3 mt-3">
-          <div className="flex-1 h-1.5 bg-sunken rounded">
-            <div className="h-1.5 bg-success-solid rounded" style={{ width: `${pct}%` }} />
+          <div className="flex-1 h-1.5 bg-sunken rounded-full overflow-hidden">
+            <div className="h-full bg-accent" style={{ width: `${pct}%` }} />
           </div>
           <span className="text-xs text-muted whitespace-nowrap">
             {finished}/{volumes.length} selesai{reading > 0 ? ` · ${reading} sedang dibaca` : ""}

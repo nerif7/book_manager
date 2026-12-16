@@ -58,6 +58,12 @@
 
   --star: #b8361f;
   --overlay: rgb(30 28 25 / 0.45);
+
+  /* Sampul pengganti (buku tanpa gambar sampul) */
+  --cover-1: #b8361f;
+  --cover-2: #26313d;
+  --cover-3: #5f6b53;
+  --cover-4: #8c7040;
 }
 
 /* Gelap: tinta sumi */
@@ -105,6 +111,11 @@
 
   --star: #e8664e;
   --overlay: rgb(0 0 0 / 0.6);
+
+  --cover-1: #a8402c;
+  --cover-2: #3a4756;
+  --cover-3: #5f6b53;
+  --cover-4: #8c7040;
 }
 
 /* Font: Zen Kaku Gothic New untuk teks, Shippori Mincho untuk judul (kelas font-display) */
@@ -162,6 +173,11 @@
 
   --color-star: var(--star);
   --color-overlay: var(--overlay);
+
+  --color-cover-1: var(--cover-1);
+  --color-cover-2: var(--cover-2);
+  --color-cover-3: var(--cover-3);
+  --color-cover-4: var(--cover-4);
 }
 
 html,

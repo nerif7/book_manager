@@ -1,6 +1,7 @@
 import type { Book, BookFormData } from "../types";
 import { formatVolume } from "../lib/series";
 import { BookGridCard } from "./BookGridCard";
+import { Cover } from "./Cover";
 
 interface Props {
   /** Buku yang lolos search/filter — menentukan seri mana yang tampil. */
@@ -21,7 +22,7 @@ export interface SeriesGroup {
 export const chipClass: Record<Book["status"], string> = {
   finished: "bg-success-solid text-white hover:bg-success-solid-hover",
   reading: "bg-info-solid text-white hover:bg-info-solid-hover",
-  unread: "bg-sunken text-ink-soft hover:bg-sunken-hover",
+  unread: "bg-sunken text-ink-soft border border-line hover:bg-sunken-hover",
 };
 
 export const statusLabel: Record<Book["status"], string> = {
@@ -83,19 +84,13 @@ export function SeriesView({ books, allBooks, onEdit, onAddNext, onOpenSeries }:
                 title={`Buka seri ${g.name}`}
                 onClick={() => onOpenSeries(g.name)}
                 onKeyDown={(e) => (e.key === "Enter" || e.key === " ") && (e.preventDefault(), onOpenSeries(g.name))}
-                className="bg-surface rounded-xl border border-line p-3 flex gap-3 cursor-pointer hover:border-line-strong hover:bg-surface transition-all focus:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+                className="bg-surface rounded-lg border border-line p-3 flex gap-4 cursor-pointer hover:border-line-strong transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-accent"
               >
-                <div className="shrink-0 w-14 h-20 rounded-md overflow-hidden bg-sunken flex items-center justify-center">
-                  {cover ? (
-                    <img src={cover} alt={g.name} className="w-full h-full object-cover" />
-                  ) : (
-                    <span className="text-xl">📚</span>
-                  )}
-                </div>
+                <Cover url={cover} title={g.name} className="shrink-0 w-14 h-20 rounded-md" initialClass="text-xl" />
 
                 <div className="flex-1 min-w-0">
                   <div className="flex items-start justify-between gap-2">
-                    <h3 className="font-display font-semibold text-ink text-sm leading-tight line-clamp-2">{g.name}</h3>
+                    <h3 className="font-display font-semibold text-ink text-base leading-snug line-clamp-2">{g.name}</h3>
                     <span className="text-xs text-muted whitespace-nowrap">
                       {finished}/{g.volumes.length} selesai
                     </span>
@@ -104,8 +99,8 @@ export function SeriesView({ books, allBooks, onEdit, onAddNext, onOpenSeries }:
                     {last.author ? `${last.author} · ` : ""}{g.volumes.length} vol
                   </p>
 
-                  <div className="h-1 bg-sunken rounded mt-2">
-                    <div className="h-1 bg-success-solid rounded" style={{ width: `${pct}%` }} />
+                  <div className="h-1 bg-sunken rounded-full overflow-hidden mt-2">
+                    <div className="h-full bg-accent" style={{ width: `${pct}%` }} />
                   </div>
 
                   {/* Klik nomor volume = edit buku itu, bukan buka seri */}
@@ -137,7 +132,7 @@ export function SeriesView({ books, allBooks, onEdit, onAddNext, onOpenSeries }:
 
       {standalone.length > 0 && (
         <div>
-          <h2 className="text-xs font-medium text-muted mb-2">
+          <h2 className="text-xs font-medium text-muted uppercase tracking-wide mb-2">
             Tanpa seri · {standalone.length} buku
           </h2>
           <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-5 gap-3">
