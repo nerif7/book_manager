@@ -46,11 +46,11 @@ Repo: <https://github.com/nerif7/tsundoku> · Folder kerja lokal: `E:\Private_pr
 Aplikasi dianggap cukup lengkap untuk dipakai sehari-hari. Rencana berikutnya **belum diprioritaskan** — dipakai dulu beberapa waktu, lalu dibahas lagi.
 
 ### Prioritas berikutnya (keputusan user, 2026-12-16)
-1. ⭐ **GitHub Actions (CI) + GitHub Releases** — CI selesai & hijau (2026-12-16, branch `ci/actions-releases`); Release tinggal diuji dengan tag `v0.3.0`. Keputusan: repo **public**, Release berisi **exe portable saja**, CI jalan di **semua branch**. Detail di Panduan Kerja → "CI & rilis".
+1. ✅ ~~**GitHub Actions (CI) + GitHub Releases**~~ — **selesai 2026-12-16**: CI hijau dan di-merge ke `main`; Release `v0.3.0` dibuat lewat Run workflow, `tsundoku.exe` dari Release sudah dicoba dan berjalan baik, lalu di-publish. Keputusan: repo **public**, Release berisi **exe portable saja**, CI jalan di **semua branch**. Detail di Panduan Kerja → "CI & rilis".
    - Tidak memakai `tauri-action`: build lewat `npm run tauri build -- --no-bundle` + `gh release` (lebih sedikit action pihak ketiga dengan izin tulis).
    - Belum dikerjakan (opsional): kunci versi Rust lewat `rust-toolchain.toml` supaya build CI = lokal.
    - **Updater otomatis (plugin updater Tauri) sengaja ditunda**: butuh kunci tanda tangan (hilang = tidak bisa update, bocor = risiko update palsu), dan update satu klik bisa membawa migrasi DB tanpa persiapan.
-2. ⭐ **Backup otomatis harian + folder kedua** (ditunda 2026-12-15, dulu Rencana no. 2). Kerjakan setelah CI + Releases.
+2. ⭐ **Schema v2 + backup otomatis** — **berikutnya**, di branch `feat/data-v2-backup`. Rencana lengkap & keputusan user ada di `plan.md` (menggantikan rancangan "folder kedua" di bawah: lokasi kedua sekarang Cloudflare R2, pengingat saat ditutup, hapus dengan Batalkan 5 detik). Catatan lama di bawah ini disimpan sebagai riwayat.
    - Saat aplikasi dibuka: kalau belum ada backup hari ini, buat `backup/otomatis_<tanggal>.db` (pola nama terpisah dari backup manual `books_…` dan `sebelum-…`), simpan ±7 terakhir.
    - Yang paling penting: **salin juga ke folder kedua yang dipilih user** (mis. folder OneDrive/Google Drive yang tersinkron). Alasannya, `backup/` ada di disk yang sama dengan `books.db` (`E:\`), jadi disk rusak, laptop hilang, atau install ulang yang memformat E: menghapus DB dan semua backup sekaligus. Backup harian yang hanya lokal hanya melindungi dari salah edit/hapus yang baru disadari beberapa hari kemudian.
    - Yang sudah terlindungi tanpa fitur ini: backup otomatis sebelum migrasi/import/pulihkan, hapus dua klik per buku, SQLite jarang rusak.
