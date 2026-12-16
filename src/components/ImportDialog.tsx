@@ -30,45 +30,45 @@ export function ImportDialog({ preview, onClose, onDone }: Props) {
 
   const row = (label: string, value: number, cls: string) => (
     <div className="flex justify-between text-sm">
-      <span className="text-slate-400">{label}</span>
+      <span className="text-muted">{label}</span>
       <span className={`font-semibold ${cls}`}>{value}</span>
     </div>
   );
 
   return (
     <div
-      className="fixed inset-0 bg-black/60 flex items-center justify-center z-50 p-4"
+      className="fixed inset-0 bg-overlay flex items-center justify-center z-50 p-4"
       onClick={(e) => e.target === e.currentTarget && !busy && onClose()}
     >
-      <div className="bg-slate-800 rounded-2xl shadow-2xl border border-slate-700 w-full max-w-md max-h-[90vh] overflow-y-auto">
-        <div className="flex items-center justify-between px-6 py-4 border-b border-slate-700">
-          <h2 className="font-semibold text-slate-100">Import (gabungkan)</h2>
-          <button onClick={onClose} disabled={busy} className="text-slate-500 hover:text-slate-300 text-xl leading-none">×</button>
+      <div className="bg-surface rounded-2xl shadow-2xl border border-line w-full max-w-md max-h-[90vh] overflow-y-auto">
+        <div className="flex items-center justify-between px-6 py-4 border-b border-line">
+          <h2 className="font-display font-semibold text-ink">Import (gabungkan)</h2>
+          <button onClick={onClose} disabled={busy} className="text-muted hover:text-ink-soft text-xl leading-none">×</button>
         </div>
 
         <div className="px-6 py-4 space-y-4">
           <div>
-            <p className="text-sm text-slate-200 break-all">{fileName(preview.path)}</p>
-            <p className="text-xs text-slate-500">
+            <p className="text-sm text-ink break-all">{fileName(preview.path)}</p>
+            <p className="text-xs text-muted">
               {preview.total} buku di {preview.source === "db" ? "file backup" : "file"}
               {preview.exported_at ? ` · diekspor ${preview.exported_at}` : ""}
             </p>
           </div>
 
-          <div className="bg-slate-900/60 rounded-lg p-3 space-y-1.5">
-            {row("Buku baru", preview.new_count, "text-emerald-400")}
-            {row("Sudah ada & sama", preview.same_count, "text-slate-300")}
-            {row("Sudah ada tapi berbeda", changed, "text-amber-400")}
-            {preview.invalid.length > 0 && row("Tidak valid (dilewati)", preview.invalid.length, "text-red-400")}
+          <div className="bg-sunken rounded-lg p-3 space-y-1.5">
+            {row("Buku baru", preview.new_count, "text-success")}
+            {row("Sudah ada & sama", preview.same_count, "text-ink-soft")}
+            {row("Sudah ada tapi berbeda", changed, "text-star")}
+            {preview.invalid.length > 0 && row("Tidak valid (dilewati)", preview.invalid.length, "text-danger")}
           </div>
 
           {changed > 0 && (
             <div>
-              <button onClick={() => setShowChanged((v) => !v)} className="text-xs text-slate-400 hover:text-slate-200">
+              <button onClick={() => setShowChanged((v) => !v)} className="text-xs text-muted hover:text-ink">
                 {showChanged ? "▾" : "▸"} Lihat {changed} buku yang berbeda
               </button>
               {showChanged && (
-                <ul className="mt-1 text-xs text-slate-400 list-disc pl-5 space-y-0.5 max-h-32 overflow-y-auto">
+                <ul className="mt-1 text-xs text-muted list-disc pl-5 space-y-0.5 max-h-32 overflow-y-auto">
                   {preview.changed.map((t) => <li key={t}>{t}</li>)}
                 </ul>
               )}
@@ -76,26 +76,26 @@ export function ImportDialog({ preview, onClose, onDone }: Props) {
           )}
 
           {preview.invalid.length > 0 && (
-            <ul className="text-xs text-red-300/80 list-disc pl-5 space-y-0.5 max-h-24 overflow-y-auto">
+            <ul className="text-xs text-danger list-disc pl-5 space-y-0.5 max-h-24 overflow-y-auto">
               {preview.invalid.map((t, i) => <li key={i}>{t}</li>)}
             </ul>
           )}
 
-          <p className="text-xs text-slate-500">
+          <p className="text-xs text-muted">
             Import menggabungkan: buku di koleksi yang tidak ada di file tetap disimpan, tidak ada yang dihapus.
             Buku dicocokkan lewat ISBN, atau lewat judul kalau ISBN kosong. Backup otomatis dibuat sebelum import.
           </p>
 
           {error && (
-            <p className="text-xs text-red-300 bg-red-900/30 border border-red-800/60 rounded-lg px-3 py-2">
+            <p className="text-xs text-danger bg-danger-soft border border-danger-line rounded-lg px-3 py-2">
               Gagal import: {error}
             </p>
           )}
 
           {nothingToDo ? (
             <div className="space-y-2">
-              <p className="text-sm text-slate-300">Tidak ada yang perlu di-import. Koleksi sudah sama dengan file ini.</p>
-              <button onClick={onClose} className="w-full py-2 border border-slate-600 text-slate-300 rounded-lg text-sm hover:bg-slate-700">
+              <p className="text-sm text-ink-soft">Tidak ada yang perlu di-import. Koleksi sudah sama dengan file ini.</p>
+              <button onClick={onClose} className="w-full py-2 border border-line-strong text-ink-soft rounded-lg text-sm hover:bg-sunken">
                 Tutup
               </button>
             </div>
@@ -105,7 +105,7 @@ export function ImportDialog({ preview, onClose, onDone }: Props) {
                 <button
                   onClick={() => run(false)}
                   disabled={busy}
-                  className="w-full py-2 bg-indigo-600 text-white rounded-lg text-sm font-medium hover:bg-indigo-500 disabled:opacity-60"
+                  className="w-full py-2 bg-accent text-on-accent rounded-lg text-sm font-medium hover:bg-accent-hover disabled:opacity-60"
                 >
                   Tambah {preview.new_count} buku baru saja
                 </button>
@@ -114,12 +114,12 @@ export function ImportDialog({ preview, onClose, onDone }: Props) {
                 <button
                   onClick={() => run(true)}
                   disabled={busy}
-                  className="w-full py-2 border border-amber-600/70 text-amber-300 rounded-lg text-sm hover:bg-amber-900/30 disabled:opacity-60"
+                  className="w-full py-2 border border-warn-line text-warn rounded-lg text-sm hover:bg-warn-soft disabled:opacity-60"
                 >
                   {preview.new_count > 0 ? `Tambah ${preview.new_count} baru + ` : ""}timpa {changed} buku yang berbeda
                 </button>
               )}
-              <button onClick={onClose} disabled={busy} className="w-full py-2 text-slate-400 rounded-lg text-sm hover:bg-slate-700">
+              <button onClick={onClose} disabled={busy} className="w-full py-2 text-muted rounded-lg text-sm hover:bg-sunken">
                 Batal
               </button>
             </div>

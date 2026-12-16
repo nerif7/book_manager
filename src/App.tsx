@@ -13,6 +13,8 @@ import { SeriesView } from "./components/SeriesView";
 import { SeriesDetail } from "./components/SeriesDetail";
 import { StatsBar } from "./components/StatsBar";
 import { Toolbar, type ViewMode } from "./components/Toolbar";
+import { ThemeToggle } from "./components/ThemeToggle";
+import { Logo } from "./components/Logo";
 
 export default function App() {
   const { fetchBooks, loading, error, clearError, books: allBooks } = useBookStore();
@@ -67,28 +69,32 @@ export default function App() {
   }
 
   return (
-    <div className="min-h-screen bg-slate-950 text-slate-100">
-      <header className="bg-slate-900 border-b border-slate-800 px-6 py-4 shadow-lg flex items-center justify-between gap-4">
+    <div className="min-h-screen bg-paper text-ink">
+      <header className="h-14 bg-surface border-b border-line px-6 flex items-center justify-between gap-4">
         <div className="flex items-center gap-3">
-          <img src="/icon.svg" alt="" className="w-8 h-8" />
-          <h1 className="text-xl font-bold text-indigo-400">Tsundoku</h1>
-          {appVersion && <span className="text-xs text-slate-500 self-end mb-0.5">v{appVersion}</span>}
+          <Logo />
+          <h1 className="font-display text-xl font-bold text-ink">Tsundoku</h1>
+          <span lang="ja" className="font-display text-sm text-muted" title="tsundoku: menumpuk buku yang belum dibaca">積読</span>
+          {appVersion && <span className="text-xs text-muted px-2 py-0.5 border border-line rounded-full">v{appVersion}</span>}
         </div>
-        <DataMenu onNotice={setNotice} onImportPreview={setImportPreview} onRestorePick={setRestoreInfo} />
+        <div className="flex items-center gap-2">
+          <ThemeToggle />
+          <DataMenu onNotice={setNotice} onImportPreview={setImportPreview} onRestorePick={setRestoreInfo} />
+        </div>
       </header>
 
       <main className="max-w-4xl mx-auto px-4 py-6">
         {error && (
-          <div className="mb-4 flex items-start justify-between gap-3 text-sm text-red-300 bg-red-900/30 border border-red-800/60 rounded-lg px-4 py-2">
+          <div className="mb-4 flex items-start justify-between gap-3 text-sm text-danger bg-danger-soft border border-danger-line rounded-lg px-4 py-2">
             <span>{error}</span>
-            <button onClick={clearError} className="text-red-400 hover:text-red-200 leading-none" title="Tutup">×</button>
+            <button onClick={clearError} className="text-danger hover:text-danger leading-none" title="Tutup">×</button>
           </div>
         )}
         <StatsBar />
         <Toolbar onAdd={() => openAdd()} viewMode={viewMode} onViewChange={changeView} />
 
         {loading ? (
-          <div className="text-center py-16 text-slate-500">Memuat koleksi...</div>
+          <div className="text-center py-16 text-muted">Memuat koleksi...</div>
         ) : viewMode === "series" && openSeries ? (
           <SeriesDetail
             name={openSeries}
@@ -100,10 +106,10 @@ export default function App() {
         ) : allBooks.length === 0 ? (
           <div className="text-center py-16">
             <p className="text-4xl mb-3">📚</p>
-            <p className="text-slate-500 text-sm">Belum ada buku. Klik "+ Tambah Buku" untuk mulai.</p>
+            <p className="text-muted text-sm">Belum ada buku. Klik "+ Tambah Buku" untuk mulai.</p>
           </div>
         ) : books.length === 0 ? (
-          <div className="text-center py-16 text-slate-500 text-sm">
+          <div className="text-center py-16 text-muted text-sm">
             Tidak ada buku yang cocok dengan pencarian atau filter.
           </div>
         ) : viewMode === "series" ? (
@@ -165,8 +171,8 @@ export default function App() {
           role="status"
           className={`fixed bottom-4 right-4 z-50 max-w-sm flex items-start gap-3 rounded-lg px-4 py-3 text-sm shadow-2xl border ${
             notice.kind === "success"
-              ? "bg-emerald-950 border-emerald-800 text-emerald-200"
-              : "bg-red-950 border-red-800 text-red-200"
+              ? "bg-success-soft border-success-line text-success"
+              : "bg-danger-soft border-danger-line text-danger"
           }`}
         >
           <span className="break-all">{notice.text}</span>

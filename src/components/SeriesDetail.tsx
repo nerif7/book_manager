@@ -28,7 +28,7 @@ export function SeriesDetail({ name, allBooks, onBack, onEdit, onAddNext }: Prop
   const backButton = (
     <button
       onClick={onBack}
-      className="text-xs text-slate-400 hover:text-slate-100 transition-colors"
+      className="text-xs text-muted hover:text-ink transition-colors"
     >
       ← Semua seri
     </button>
@@ -38,7 +38,7 @@ export function SeriesDetail({ name, allBooks, onBack, onEdit, onAddNext }: Prop
     return (
       <div className="space-y-4">
         {backButton}
-        <p className="text-center py-16 text-slate-500 text-sm">Seri ini sudah tidak punya buku.</p>
+        <p className="text-center py-16 text-muted text-sm">Seri ini sudah tidak punya buku.</p>
       </div>
     );
   }
@@ -57,34 +57,34 @@ export function SeriesDetail({ name, allBooks, onBack, onEdit, onAddNext }: Prop
     <div className="space-y-4">
       {backButton}
 
-      <div className="bg-slate-800 rounded-xl border border-slate-700/60 p-4">
+      <div className="bg-surface rounded-xl border border-line p-4">
         <div className="flex items-start justify-between gap-4">
           <div className="min-w-0">
-            <h2 className="text-lg font-semibold text-slate-100 leading-tight">{group.name}</h2>
-            <p className="text-xs text-slate-400 mt-1">
+            <h2 className="font-display text-lg font-semibold text-ink leading-tight">{group.name}</h2>
+            <p className="text-xs text-muted mt-1">
               {[authors, publishers, `${volumes.length} volume`].filter(Boolean).join(" · ")}
             </p>
           </div>
           <button
             onClick={() => onAddNext(nextVolumePreset(group))}
-            className="shrink-0 px-3 py-1.5 rounded-lg text-xs font-medium border border-dashed border-slate-500 text-slate-300 hover:text-indigo-300 hover:border-indigo-400 transition-colors"
+            className="shrink-0 px-3 py-1.5 rounded-lg text-xs font-medium border border-dashed border-line-strong text-ink-soft hover:text-accent hover:border-accent transition-colors"
           >
             + Vol. {nextVol}
           </button>
         </div>
 
         <div className="flex items-center gap-3 mt-3">
-          <div className="flex-1 h-1.5 bg-slate-700 rounded">
-            <div className="h-1.5 bg-emerald-500 rounded" style={{ width: `${pct}%` }} />
+          <div className="flex-1 h-1.5 bg-sunken rounded">
+            <div className="h-1.5 bg-success-solid rounded" style={{ width: `${pct}%` }} />
           </div>
-          <span className="text-xs text-slate-400 whitespace-nowrap">
+          <span className="text-xs text-muted whitespace-nowrap">
             {finished}/{volumes.length} selesai{reading > 0 ? ` · ${reading} sedang dibaca` : ""}
           </span>
         </div>
       </div>
 
       {filterStatus !== "all" && (
-        <p className="text-xs text-slate-500">
+        <p className="text-xs text-muted">
           Menampilkan {shown.length} dari {volumes.length} volume (filter: {statusFilterLabel[filterStatus]})
         </p>
       )}
@@ -96,7 +96,7 @@ export function SeriesDetail({ name, allBooks, onBack, onEdit, onAddNext }: Prop
           ))}
         </div>
       ) : (
-        <p className="text-center py-12 text-slate-500 text-sm">Tidak ada volume dengan status ini.</p>
+        <p className="text-center py-12 text-muted text-sm">Tidak ada volume dengan status ini.</p>
       )}
     </div>
   );

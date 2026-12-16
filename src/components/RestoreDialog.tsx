@@ -28,59 +28,59 @@ export function RestoreDialog({ info, onClose, onDone }: Props) {
 
   return (
     <div
-      className="fixed inset-0 bg-black/60 flex items-center justify-center z-50 p-4"
+      className="fixed inset-0 bg-overlay flex items-center justify-center z-50 p-4"
       onClick={(e) => e.target === e.currentTarget && !busy && onClose()}
     >
-      <div className="bg-slate-800 rounded-2xl shadow-2xl border border-slate-700 w-full max-w-md">
-        <div className="flex items-center justify-between px-6 py-4 border-b border-slate-700">
-          <h2 className="font-semibold text-slate-100">Pulihkan dari backup</h2>
-          <button onClick={onClose} disabled={busy} className="text-slate-500 hover:text-slate-300 text-xl leading-none">×</button>
+      <div className="bg-surface rounded-2xl shadow-2xl border border-line w-full max-w-md">
+        <div className="flex items-center justify-between px-6 py-4 border-b border-line">
+          <h2 className="font-display font-semibold text-ink">Pulihkan dari backup</h2>
+          <button onClick={onClose} disabled={busy} className="text-muted hover:text-ink-soft text-xl leading-none">×</button>
         </div>
 
         <div className="px-6 py-4 space-y-4">
-          <p className="text-sm text-slate-200 break-all">{fileName(info.path)}</p>
+          <p className="text-sm text-ink break-all">{fileName(info.path)}</p>
 
-          <div className="bg-slate-900/60 rounded-lg p-3 space-y-1.5 text-sm">
+          <div className="bg-sunken rounded-lg p-3 space-y-1.5 text-sm">
             <div className="flex justify-between">
-              <span className="text-slate-400">Buku di backup</span>
-              <span className="font-semibold text-slate-100">{info.book_count}</span>
+              <span className="text-muted">Buku di backup</span>
+              <span className="font-semibold text-ink">{info.book_count}</span>
             </div>
             <div className="flex justify-between">
-              <span className="text-slate-400">Buku di koleksi sekarang</span>
-              <span className="font-semibold text-slate-300">{info.current_count}</span>
+              <span className="text-muted">Buku di koleksi sekarang</span>
+              <span className="font-semibold text-ink-soft">{info.current_count}</span>
             </div>
             {diff !== 0 && (
-              <p className="text-xs text-slate-500 pt-1">
+              <p className="text-xs text-muted pt-1">
                 {diff > 0 ? `Backup berisi ${diff} buku lebih banyak.` : `Backup berisi ${-diff} buku lebih sedikit.`}
               </p>
             )}
             {info.schema_version < 1 && (
-              <p className="text-xs text-slate-500">Backup dari versi lama: seri & volume akan diisi otomatis dari judul.</p>
+              <p className="text-xs text-muted">Backup dari versi lama: seri & volume akan diisi otomatis dari judul.</p>
             )}
           </div>
 
-          <p className="text-xs text-amber-300/90 bg-amber-900/20 border border-amber-800/50 rounded-lg px-3 py-2">
+          <p className="text-xs text-warn bg-warn-soft border border-warn-line rounded-lg px-3 py-2">
             Seluruh koleksi akan diganti dengan isi backup ini. Perubahan setelah backup dibuat akan hilang dari
             koleksi, tetapi isi sekarang disimpan dulu sebagai backup "sebelum-pulihkan".
           </p>
-          <p className="text-xs text-slate-500">
+          <p className="text-xs text-muted">
             Hanya ingin menambahkan buku yang hilang? Pakai Data → Import (gabungkan) dengan file yang sama.
           </p>
 
           {error && (
-            <p className="text-xs text-red-300 bg-red-900/30 border border-red-800/60 rounded-lg px-3 py-2">
+            <p className="text-xs text-danger bg-danger-soft border border-danger-line rounded-lg px-3 py-2">
               Gagal memulihkan: {error}
             </p>
           )}
 
           <div className="flex gap-2">
-            <button onClick={onClose} disabled={busy} className="flex-1 py-2 border border-slate-600 text-slate-300 rounded-lg text-sm hover:bg-slate-700">
+            <button onClick={onClose} disabled={busy} className="flex-1 py-2 border border-line-strong text-ink-soft rounded-lg text-sm hover:bg-sunken">
               Batal
             </button>
             <button
               onClick={run}
               disabled={busy}
-              className="flex-1 py-2 bg-amber-600 text-white rounded-lg text-sm font-medium hover:bg-amber-500 disabled:opacity-60 disabled:cursor-wait"
+              className="flex-1 py-2 bg-warn-solid text-white rounded-lg text-sm font-medium hover:bg-warn-solid-hover disabled:opacity-60 disabled:cursor-wait"
             >
               {busy ? "Memulihkan..." : "Pulihkan"}
             </button>

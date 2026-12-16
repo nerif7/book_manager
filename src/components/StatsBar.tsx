@@ -9,15 +9,36 @@ export function StatsBar() {
 
   if (!total) return null;
 
+  const pct = Math.round((finished / total) * 100);
+  const stats = [
+    { label: "Total buku",    value: total,    cls: "text-ink" },
+    { label: "Selesai",       value: finished, cls: "text-success" },
+    { label: "Sedang dibaca", value: reading,  cls: "text-info" },
+    { label: "Antrian",       value: unread,   cls: "text-ink" },
+  ];
+
   return (
-    <div className="flex gap-4 text-xs text-slate-500 mb-4 bg-slate-800/60 rounded-lg px-4 py-2 border border-slate-700/50">
-      <span>Total: <strong className="text-slate-300">{total}</strong></span>
-      <span>Selesai: <strong className="text-emerald-400">{finished}</strong></span>
-      <span>Dibaca: <strong className="text-blue-400">{reading}</strong></span>
-      <span>Antrian: <strong className="text-slate-400">{unread}</strong></span>
-      {total > 0 && (
-        <span>Progress: <strong className="text-indigo-400">{Math.round((finished / total) * 100)}%</strong></span>
-      )}
-    </div>
+    <section aria-label="Statistik koleksi" className="grid grid-cols-3 sm:grid-cols-5 gap-3 mb-4">
+      {stats.map((s) => (
+        <div key={s.label} className="bg-surface border border-line rounded-lg px-4 py-3">
+          <div className="text-xs text-muted">{s.label}</div>
+          <div className={`font-display text-2xl font-bold leading-tight ${s.cls}`}>{s.value}</div>
+        </div>
+      ))}
+      <div className="bg-surface border border-line rounded-lg px-4 py-3">
+        <div className="text-xs text-muted">Progres</div>
+        <div className="font-display text-2xl font-bold leading-tight text-accent">{pct}%</div>
+        <div
+          className="mt-1.5 h-1 bg-sunken rounded-full overflow-hidden"
+          role="progressbar"
+          aria-valuenow={pct}
+          aria-valuemin={0}
+          aria-valuemax={100}
+          aria-label="Persentase buku selesai"
+        >
+          <div className="h-full bg-accent" style={{ width: `${pct}%` }} />
+        </div>
+      </div>
+    </section>
   );
 }

@@ -1,9 +1,9 @@
 import type { ReadStatus } from "../types";
 
 const config: Record<ReadStatus, { label: string; className: string }> = {
-  unread:   { label: "Belum Dibaca", className: "bg-slate-700 text-slate-300" },
-  reading:  { label: "Sedang Dibaca", className: "bg-blue-900/50 text-blue-300" },
-  finished: { label: "Selesai", className: "bg-emerald-900/50 text-emerald-300" },
+  unread:   { label: "Belum Dibaca", className: "bg-sunken text-ink-soft" },
+  reading:  { label: "Sedang Dibaca", className: "bg-info-soft text-info" },
+  finished: { label: "Selesai", className: "bg-success-soft text-success" },
 };
 
 export function StatusBadge({ status }: { status: ReadStatus }) {

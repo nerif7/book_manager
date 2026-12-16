@@ -19,9 +19,9 @@ export interface SeriesGroup {
 }
 
 export const chipClass: Record<Book["status"], string> = {
-  finished: "bg-emerald-600 text-white hover:bg-emerald-500",
-  reading: "bg-blue-600 text-white hover:bg-blue-500",
-  unread: "bg-slate-700 text-slate-300 hover:bg-slate-600",
+  finished: "bg-success-solid text-white hover:bg-success-solid-hover",
+  reading: "bg-info-solid text-white hover:bg-info-solid-hover",
+  unread: "bg-sunken text-ink-soft hover:bg-sunken-hover",
 };
 
 export const statusLabel: Record<Book["status"], string> = {
@@ -83,9 +83,9 @@ export function SeriesView({ books, allBooks, onEdit, onAddNext, onOpenSeries }:
                 title={`Buka seri ${g.name}`}
                 onClick={() => onOpenSeries(g.name)}
                 onKeyDown={(e) => (e.key === "Enter" || e.key === " ") && (e.preventDefault(), onOpenSeries(g.name))}
-                className="bg-slate-800 rounded-xl border border-slate-700/60 p-3 flex gap-3 cursor-pointer hover:border-slate-500 hover:bg-slate-800/80 transition-all focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
+                className="bg-surface rounded-xl border border-line p-3 flex gap-3 cursor-pointer hover:border-line-strong hover:bg-surface transition-all focus:outline-none focus-visible:ring-2 focus-visible:ring-accent"
               >
-                <div className="shrink-0 w-14 h-20 rounded-md overflow-hidden bg-slate-700 flex items-center justify-center">
+                <div className="shrink-0 w-14 h-20 rounded-md overflow-hidden bg-sunken flex items-center justify-center">
                   {cover ? (
                     <img src={cover} alt={g.name} className="w-full h-full object-cover" />
                   ) : (
@@ -95,17 +95,17 @@ export function SeriesView({ books, allBooks, onEdit, onAddNext, onOpenSeries }:
 
                 <div className="flex-1 min-w-0">
                   <div className="flex items-start justify-between gap-2">
-                    <h3 className="font-semibold text-slate-100 text-sm leading-tight line-clamp-2">{g.name}</h3>
-                    <span className="text-xs text-slate-400 whitespace-nowrap">
+                    <h3 className="font-display font-semibold text-ink text-sm leading-tight line-clamp-2">{g.name}</h3>
+                    <span className="text-xs text-muted whitespace-nowrap">
                       {finished}/{g.volumes.length} selesai
                     </span>
                   </div>
-                  <p className="text-xs text-slate-500 mt-0.5 truncate">
+                  <p className="text-xs text-muted mt-0.5 truncate">
                     {last.author ? `${last.author} · ` : ""}{g.volumes.length} vol
                   </p>
 
-                  <div className="h-1 bg-slate-700 rounded mt-2">
-                    <div className="h-1 bg-emerald-500 rounded" style={{ width: `${pct}%` }} />
+                  <div className="h-1 bg-sunken rounded mt-2">
+                    <div className="h-1 bg-success-solid rounded" style={{ width: `${pct}%` }} />
                   </div>
 
                   {/* Klik nomor volume = edit buku itu, bukan buka seri */}
@@ -123,7 +123,7 @@ export function SeriesView({ books, allBooks, onEdit, onAddNext, onOpenSeries }:
                     <button
                       onClick={() => onAddNext(nextVolumePreset(g))}
                       title="Tambah volume berikutnya"
-                      className="h-6 px-2 rounded text-xs border border-dashed border-slate-600 text-slate-400 hover:text-indigo-300 hover:border-indigo-400 transition-colors"
+                      className="h-6 px-2 rounded text-xs border border-dashed border-line-strong text-muted hover:text-accent hover:border-accent transition-colors"
                     >
                       + Vol. {Math.floor(last.volume ?? 0) + 1}
                     </button>
@@ -137,7 +137,7 @@ export function SeriesView({ books, allBooks, onEdit, onAddNext, onOpenSeries }:
 
       {standalone.length > 0 && (
         <div>
-          <h2 className="text-xs font-medium text-slate-500 mb-2">
+          <h2 className="text-xs font-medium text-muted mb-2">
             Tanpa seri · {standalone.length} buku
           </h2>
           <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-5 gap-3">

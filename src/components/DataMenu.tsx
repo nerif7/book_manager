@@ -96,25 +96,34 @@ export function DataMenu({ onNotice, onImportPreview, onRestorePick }: Props) {
       <button
         onClick={() => setOpen((o) => !o)}
         disabled={busy}
-        className="px-3 py-1.5 rounded-lg text-sm text-slate-300 border border-slate-700 hover:bg-slate-800 hover:text-slate-100 transition-colors disabled:opacity-60 disabled:cursor-wait"
+        className="h-9 flex items-center gap-2 px-3 rounded-lg text-sm font-medium text-ink border border-line hover:bg-sunken transition-colors disabled:opacity-60 disabled:cursor-wait"
         aria-haspopup="menu"
         aria-expanded={open}
       >
-        {busy ? "Memproses..." : "Data ▾"}
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+          <ellipse cx="12" cy="5" rx="8" ry="3" />
+          <path d="M4 5v6c0 1.7 3.6 3 8 3s8-1.3 8-3V5M4 11v6c0 1.7 3.6 3 8 3s8-1.3 8-3v-6" />
+        </svg>
+        {busy ? "Memproses…" : "Data"}
+        {!busy && (
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <path d="M6 9l6 6 6-6" />
+          </svg>
+        )}
       </button>
       {open && (
-        <div role="menu" className="absolute right-0 mt-2 w-64 bg-slate-800 border border-slate-700 rounded-xl shadow-2xl py-1 z-40">
+        <div role="menu" className="absolute right-0 mt-2 w-64 bg-surface border border-line rounded-xl shadow-2xl py-1 z-40">
           {items.map((it, i) => (
             <button
               key={it.label}
               role="menuitem"
               onClick={() => run(it.action)}
-              className={`w-full text-left px-4 py-2 hover:bg-slate-700/70 transition-colors ${
-                i === 3 || i === 5 ? "border-t border-slate-700/70" : ""
+              className={`w-full text-left px-4 py-2 hover:bg-sunken transition-colors ${
+                i === 3 || i === 5 ? "border-t border-line" : ""
               }`}
             >
-              <span className="block text-sm text-slate-100">{it.label}</span>
-              <span className="block text-xs text-slate-500">{it.hint}</span>
+              <span className="block text-sm text-ink">{it.label}</span>
+              <span className="block text-xs text-muted">{it.hint}</span>
             </button>
           ))}
         </div>

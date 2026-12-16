@@ -162,29 +162,29 @@ export function BookModal({ book, preset, onClose }: Props) {
     }
   }
 
-  const inp = "w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-sm text-slate-100 placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-transparent";
+  const inp = "w-full bg-surface border border-line rounded-lg px-3 py-2 text-sm text-ink placeholder-muted focus:outline-none focus:ring-2 focus:ring-accent focus:border-transparent";
 
   return (
     <div
-      className="fixed inset-0 bg-black/60 flex items-center justify-center z-50 p-4"
+      className="fixed inset-0 bg-overlay flex items-center justify-center z-50 p-4"
       onClick={(e) => e.target === e.currentTarget && onClose()}
     >
-      <div className="bg-slate-800 rounded-2xl shadow-2xl border border-slate-700 w-full max-w-lg max-h-[90vh] overflow-y-auto">
-        <div className="flex items-center justify-between px-6 py-4 border-b border-slate-700">
-          <h2 className="font-semibold text-slate-100">
+      <div className="bg-surface rounded-2xl shadow-2xl border border-line w-full max-w-lg max-h-[90vh] overflow-y-auto">
+        <div className="flex items-center justify-between px-6 py-4 border-b border-line">
+          <h2 className="font-display font-semibold text-ink">
             {isEdit ? "Edit Buku" : "Tambah Buku"}
           </h2>
-          <button onClick={onClose} className="text-slate-500 hover:text-slate-300 text-xl leading-none">×</button>
+          <button onClick={onClose} className="text-muted hover:text-ink-soft text-xl leading-none">×</button>
         </div>
 
         <form onSubmit={handleSubmit} className="px-6 py-4 space-y-4">
 
           {/* Cover */}
           <div>
-            <label className="block text-xs font-medium text-slate-400 mb-1">Cover</label>
+            <label className="block text-xs font-medium text-muted mb-1">Cover</label>
             <div className="flex gap-3 items-start">
               {/* Preview */}
-              <div className="shrink-0 w-16 h-24 rounded-lg border border-slate-700 bg-slate-900 overflow-hidden flex items-center justify-center">
+              <div className="shrink-0 w-16 h-24 rounded-lg border border-line bg-surface overflow-hidden flex items-center justify-center">
                 {form.cover_url
                   ? <img src={form.cover_url} alt="cover" className="w-full h-full object-cover" />
                   : <span className="text-2xl">📚</span>
@@ -202,7 +202,7 @@ export function BookModal({ book, preset, onClose }: Props) {
                   <button
                     type="button"
                     onClick={() => fileInputRef.current?.click()}
-                    className="px-3 py-2 bg-slate-700 text-slate-300 text-xs rounded-lg hover:bg-slate-600 transition-colors whitespace-nowrap"
+                    className="px-3 py-2 bg-sunken text-ink-soft text-xs rounded-lg hover:bg-sunken-hover transition-colors whitespace-nowrap"
                     title="Pilih gambar dari file"
                   >
                     📁 File
@@ -212,13 +212,13 @@ export function BookModal({ book, preset, onClose }: Props) {
                   <button
                     type="button"
                     onClick={() => set("cover_url", "")}
-                    className="text-xs text-slate-500 hover:text-red-400 transition-colors"
+                    className="text-xs text-muted hover:text-danger transition-colors"
                   >
                     × Hapus cover
                   </button>
                 )}
                 {form.cover_url.startsWith("data:") && (
-                  <p className="text-xs text-emerald-500">✓ Gambar lokal tersimpan</p>
+                  <p className="text-xs text-success">✓ Gambar lokal tersimpan</p>
                 )}
               </div>
             </div>
@@ -234,8 +234,8 @@ export function BookModal({ book, preset, onClose }: Props) {
 
           {/* Title */}
           <div>
-            <label className="block text-xs font-medium text-slate-400 mb-1">
-              Judul <span className="text-red-400">*</span>
+            <label className="block text-xs font-medium text-muted mb-1">
+              Judul <span className="text-danger">*</span>
             </label>
             <input required className={inp} value={form.title}
               placeholder={form.series ? `${form.series} ${form.volume}` : undefined}
@@ -245,7 +245,7 @@ export function BookModal({ book, preset, onClose }: Props) {
           {/* Series + Volume */}
           <div className="grid grid-cols-3 gap-3">
             <div className="col-span-2">
-              <label className="block text-xs font-medium text-slate-400 mb-1">Seri</label>
+              <label className="block text-xs font-medium text-muted mb-1">Seri</label>
               <input className={inp} value={form.series} list="series-names"
                 placeholder="Kosongkan kalau bukan seri"
                 onChange={(e) => { seriesTouched.current = true; set("series", e.target.value); }} />
@@ -254,24 +254,24 @@ export function BookModal({ book, preset, onClose }: Props) {
               </datalist>
             </div>
             <div>
-              <label className="block text-xs font-medium text-slate-400 mb-1">Volume</label>
+              <label className="block text-xs font-medium text-muted mb-1">Volume</label>
               <input type="number" min={0} step="any" className={inp} value={form.volume}
                 onChange={(e) => { volumeTouched.current = true; set("volume", e.target.value); }} />
             </div>
           </div>
           {!isEdit && (!seriesTouched.current || !volumeTouched.current) && form.series && (
-            <p className="-mt-2 text-xs text-slate-500">Seri & volume diisi otomatis dari judul. Ubah kalau kurang tepat.</p>
+            <p className="-mt-2 text-xs text-muted">Seri & volume diisi otomatis dari judul. Ubah kalau kurang tepat.</p>
           )}
 
           {/* Author + Publisher */}
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <label className="block text-xs font-medium text-slate-400 mb-1">Penulis</label>
+              <label className="block text-xs font-medium text-muted mb-1">Penulis</label>
               <input className={inp} value={form.author}
                 onChange={(e) => set("author", e.target.value)} />
             </div>
             <div>
-              <label className="block text-xs font-medium text-slate-400 mb-1">Penerbit</label>
+              <label className="block text-xs font-medium text-muted mb-1">Penerbit</label>
               <input className={inp} value={form.publisher}
                 onChange={(e) => set("publisher", e.target.value)} />
             </div>
@@ -280,17 +280,17 @@ export function BookModal({ book, preset, onClose }: Props) {
           {/* Year + Pages + Genre */}
           <div className="grid grid-cols-3 gap-3">
             <div>
-              <label className="block text-xs font-medium text-slate-400 mb-1">Tahun</label>
+              <label className="block text-xs font-medium text-muted mb-1">Tahun</label>
               <input type="number" min={0} max={9999} className={inp} value={form.year}
                 onChange={(e) => set("year", e.target.value)} />
             </div>
             <div>
-              <label className="block text-xs font-medium text-slate-400 mb-1">Halaman</label>
+              <label className="block text-xs font-medium text-muted mb-1">Halaman</label>
               <input type="number" min={0} className={inp} value={form.pages}
                 onChange={(e) => set("pages", e.target.value)} />
             </div>
             <div>
-              <label className="block text-xs font-medium text-slate-400 mb-1">Genre</label>
+              <label className="block text-xs font-medium text-muted mb-1">Genre</label>
               <input className={inp} value={form.genre}
                 onChange={(e) => set("genre", e.target.value)} />
             </div>
@@ -298,7 +298,7 @@ export function BookModal({ book, preset, onClose }: Props) {
 
           {/* ISBN */}
           <div>
-            <label className="block text-xs font-medium text-slate-400 mb-1">ISBN</label>
+            <label className="block text-xs font-medium text-muted mb-1">ISBN</label>
             <input className={inp} value={form.isbn} placeholder="e.g. 9786026383457"
               onChange={(e) => set("isbn", e.target.value)} />
           </div>
@@ -306,7 +306,7 @@ export function BookModal({ book, preset, onClose }: Props) {
           {/* Status + Rating */}
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <label className="block text-xs font-medium text-slate-400 mb-1">Status</label>
+              <label className="block text-xs font-medium text-muted mb-1">Status</label>
               <select className={inp} value={form.status}
                 onChange={(e) => set("status", e.target.value as ReadStatus)}>
                 <option value="unread">Belum Dibaca</option>
@@ -315,7 +315,7 @@ export function BookModal({ book, preset, onClose }: Props) {
               </select>
             </div>
             <div>
-              <label className="block text-xs font-medium text-slate-400 mb-1">Rating</label>
+              <label className="block text-xs font-medium text-muted mb-1">Rating</label>
               <select className={inp} value={form.rating}
                 onChange={(e) => set("rating", e.target.value)}>
                 <option value="">Tidak ada</option>
@@ -328,13 +328,13 @@ export function BookModal({ book, preset, onClose }: Props) {
 
           {/* Notes */}
           <div>
-            <label className="block text-xs font-medium text-slate-400 mb-1">Catatan</label>
+            <label className="block text-xs font-medium text-muted mb-1">Catatan</label>
             <textarea rows={3} className={inp + " resize-none"} value={form.notes}
               onChange={(e) => set("notes", e.target.value)} />
           </div>
 
           {error && (
-            <p className="text-xs text-red-300 bg-red-900/30 border border-red-800/60 rounded-lg px-3 py-2">
+            <p className="text-xs text-danger bg-danger-soft border border-danger-line rounded-lg px-3 py-2">
               Gagal menyimpan: {error}
             </p>
           )}
@@ -345,18 +345,18 @@ export function BookModal({ book, preset, onClose }: Props) {
                 title={confirmDelete ? "Klik sekali lagi untuk menghapus" : "Hapus buku ini"}
                 className={`px-3 py-2 rounded-lg text-sm transition-colors disabled:opacity-60 ${
                   confirmDelete
-                    ? "bg-red-600 text-white hover:bg-red-500 font-medium"
-                    : "border border-red-900/70 text-red-400 hover:bg-red-950/60 hover:text-red-300"
+                    ? "bg-danger-solid text-white hover:bg-danger-solid-hover font-medium"
+                    : "border border-danger-line text-danger hover:bg-danger-soft hover:text-danger"
                 }`}>
                 {deleting ? "Menghapus..." : confirmDelete ? "Yakin hapus?" : "🗑️ Hapus"}
               </button>
             )}
             <button type="button" onClick={onClose}
-              className="flex-1 py-2 border border-slate-600 text-slate-400 rounded-lg text-sm hover:bg-slate-700 transition-colors">
+              className="flex-1 py-2 border border-line-strong text-muted rounded-lg text-sm hover:bg-sunken transition-colors">
               Batal
             </button>
             <button type="submit" disabled={saving}
-              className="flex-1 py-2 bg-indigo-600 text-white rounded-lg text-sm hover:bg-indigo-500 transition-colors font-medium disabled:opacity-60 disabled:cursor-wait">
+              className="flex-1 py-2 bg-accent text-on-accent rounded-lg text-sm hover:bg-accent-hover transition-colors font-medium disabled:opacity-60 disabled:cursor-wait">
               {saving ? "Menyimpan..." : isEdit ? "Simpan" : "Tambah"}
             </button>
           </div>
