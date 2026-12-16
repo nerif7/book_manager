@@ -1,6 +1,8 @@
 import { useState } from "react";
 import { applyImport, fileName, type ImportPreview, type ImportResult } from "../lib/dataApi";
 import { errorMessage } from "../store/bookStore";
+import { Dialog } from "./Dialog";
+import { ChevronDownIcon } from "./icons";
 
 interface Props {
   preview: ImportPreview;
@@ -36,17 +38,8 @@ export function ImportDialog({ preview, onClose, onDone }: Props) {
   );
 
   return (
-    <div
-      className="fixed inset-0 bg-overlay flex items-center justify-center z-50 p-4"
-      onClick={(e) => e.target === e.currentTarget && !busy && onClose()}
-    >
-      <div className="bg-surface rounded-2xl shadow-2xl border border-line w-full max-w-md max-h-[90vh] overflow-y-auto">
-        <div className="flex items-center justify-between px-6 py-4 border-b border-line">
-          <h2 className="font-display font-semibold text-ink">Import (gabungkan)</h2>
-          <button onClick={onClose} disabled={busy} className="text-muted hover:text-ink-soft text-xl leading-none">×</button>
-        </div>
-
-        <div className="px-6 py-4 space-y-4">
+    <Dialog title="Import (gabungkan)" onClose={onClose} busy={busy}>
+        <div className="space-y-4">
           <div>
             <p className="text-sm text-ink break-all">{fileName(preview.path)}</p>
             <p className="text-xs text-muted">
@@ -55,7 +48,7 @@ export function ImportDialog({ preview, onClose, onDone }: Props) {
             </p>
           </div>
 
-          <div className="bg-sunken rounded-lg p-3 space-y-1.5">
+          <div className="bg-sunken border border-line rounded-lg p-3 space-y-1.5">
             {row("Buku baru", preview.new_count, "text-success")}
             {row("Sudah ada & sama", preview.same_count, "text-ink-soft")}
             {row("Sudah ada tapi berbeda", changed, "text-star")}
@@ -64,8 +57,9 @@ export function ImportDialog({ preview, onClose, onDone }: Props) {
 
           {changed > 0 && (
             <div>
-              <button onClick={() => setShowChanged((v) => !v)} className="text-xs text-muted hover:text-ink">
-                {showChanged ? "▾" : "▸"} Lihat {changed} buku yang berbeda
+              <button onClick={() => setShowChanged((v) => !v)} aria-expanded={showChanged} className="flex items-center gap-1 text-xs text-muted hover:text-ink">
+                <ChevronDownIcon size={14} className={`transition-transform ${showChanged ? "" : "-rotate-90"}`} />
+                Lihat {changed} buku yang berbeda
               </button>
               {showChanged && (
                 <ul className="mt-1 text-xs text-muted list-disc pl-5 space-y-0.5 max-h-32 overflow-y-auto">
@@ -95,7 +89,7 @@ export function ImportDialog({ preview, onClose, onDone }: Props) {
           {nothingToDo ? (
             <div className="space-y-2">
               <p className="text-sm text-ink-soft">Tidak ada yang perlu di-import. Koleksi sudah sama dengan file ini.</p>
-              <button onClick={onClose} className="w-full py-2 border border-line-strong text-ink-soft rounded-lg text-sm hover:bg-sunken">
+              <button onClick={onClose} className="w-full h-10 border border-line-strong text-ink-soft rounded-lg text-sm hover:bg-sunken">
                 Tutup
               </button>
             </div>
@@ -105,7 +99,7 @@ export function ImportDialog({ preview, onClose, onDone }: Props) {
                 <button
                   onClick={() => run(false)}
                   disabled={busy}
-                  className="w-full py-2 bg-accent text-on-accent rounded-lg text-sm font-medium hover:bg-accent-hover disabled:opacity-60"
+                  className="w-full h-10 bg-accent text-on-accent rounded-lg text-sm font-medium hover:bg-accent-hover disabled:opacity-60"
                 >
                   Tambah {preview.new_count} buku baru saja
                 </button>
@@ -114,18 +108,17 @@ export function ImportDialog({ preview, onClose, onDone }: Props) {
                 <button
                   onClick={() => run(true)}
                   disabled={busy}
-                  className="w-full py-2 border border-warn-line text-warn rounded-lg text-sm hover:bg-warn-soft disabled:opacity-60"
+                  className="w-full h-10 border border-warn-line text-warn rounded-lg text-sm font-medium hover:bg-warn-soft disabled:opacity-60"
                 >
                   {preview.new_count > 0 ? `Tambah ${preview.new_count} baru + ` : ""}timpa {changed} buku yang berbeda
                 </button>
               )}
-              <button onClick={onClose} disabled={busy} className="w-full py-2 text-muted rounded-lg text-sm hover:bg-sunken">
+              <button onClick={onClose} disabled={busy} className="w-full h-10 text-muted rounded-lg text-sm hover:bg-sunken">
                 Batal
               </button>
             </div>
           )}
         </div>
-      </div>
-    </div>
+    </Dialog>
   );
 }

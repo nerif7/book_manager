@@ -49,3 +49,19 @@ export const BooksIcon = (p: IconProps) => (
 export const CloseIcon = (p: IconProps) => (
   <Icon {...p}><path d="M18 6L6 18M6 6l12 12" /></Icon>
 );
+
+export const UploadIcon = (p: IconProps) => (
+  <Icon {...p}><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M17 8l-5-5-5 5M12 3v12" /></Icon>
+);
+
+export const CheckIcon = (p: IconProps) => (
+  <Icon {...p}><path d="M20 6L9 17l-5-5" /></Icon>
+);
+
+export const ChevronDownIcon = (p: IconProps) => (
+  <Icon {...p}><path d="M6 9l6 6 6-6" /></Icon>
+);
+
+export const AlertIcon = (p: IconProps) => (
+  <Icon {...p}><path d="M10.3 3.9L1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0zM12 9v4M12 17h.01" /></Icon>
+);

@@ -2,6 +2,15 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import type { Book, BookFormData, ReadStatus } from "../types";
 import { useBookStore, errorMessage } from "../store/bookStore";
 import { parseSeries, formatVolume } from "../lib/series";
+import { Dialog } from "./Dialog";
+import { Cover } from "./Cover";
+import { CheckIcon, CloseIcon, TrashIcon, UploadIcon } from "./icons";
+
+const statusOptions: { value: ReadStatus; label: string }[] = [
+  { value: "unread", label: "Belum Dibaca" },
+  { value: "reading", label: "Sedang Dibaca" },
+  { value: "finished", label: "Selesai" },
+];
 
 interface Props {
   book?: Book;
@@ -93,6 +102,7 @@ export function BookModal({ book, preset, onClose }: Props) {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const [hoverRating, setHoverRating] = useState(0);
   const isEdit = !!book;
 
   function handleFilePick(e: React.ChangeEvent<HTMLInputElement>) {
@@ -162,206 +172,202 @@ export function BookModal({ book, preset, onClose }: Props) {
     }
   }
 
-  const inp = "w-full bg-surface border border-line rounded-lg px-3 py-2 text-sm text-ink placeholder-muted focus:outline-none focus:ring-2 focus:ring-accent focus:border-transparent";
+  const inp = "w-full h-10 bg-sunken border border-line rounded-lg px-3 text-sm text-ink placeholder-muted focus:outline-none focus:ring-2 focus:ring-accent focus:border-transparent";
+  const lbl = "block text-xs font-medium text-muted mb-1";
+  const rating = toInt(form.rating) ?? 0;
+  const shownRating = hoverRating || rating;
+  const busy = saving || deleting;
+
+  const footer = (
+    <>
+      {isEdit && (
+        <button type="button" onClick={handleDelete} disabled={busy}
+          title={confirmDelete ? "Klik sekali lagi untuk menghapus" : "Hapus buku ini"}
+          className={`h-10 flex items-center gap-2 px-3 rounded-lg text-sm transition-colors disabled:opacity-60 ${
+            confirmDelete
+              ? "bg-danger-solid text-white hover:bg-danger-solid-hover font-medium"
+              : "text-danger hover:bg-danger-soft"
+          }`}>
+          <TrashIcon />
+          {deleting ? "Menghapus…" : confirmDelete ? "Yakin hapus?" : "Hapus"}
+        </button>
+      )}
+      <div className="flex-1" />
+      <button type="button" onClick={onClose} disabled={busy}
+        className="h-10 px-4 border border-line-strong text-ink-soft rounded-lg text-sm hover:bg-sunken transition-colors disabled:opacity-60">
+        Batal
+      </button>
+      <button type="submit" form="book-form" disabled={busy}
+        className="h-10 px-5 bg-accent text-on-accent rounded-lg text-sm font-medium hover:bg-accent-hover transition-colors disabled:opacity-60 disabled:cursor-wait">
+        {saving ? "Menyimpan…" : isEdit ? "Simpan" : "Tambah"}
+      </button>
+    </>
+  );
 
   return (
-    <div
-      className="fixed inset-0 bg-overlay flex items-center justify-center z-50 p-4"
-      onClick={(e) => e.target === e.currentTarget && onClose()}
-    >
-      <div className="bg-surface rounded-2xl shadow-2xl border border-line w-full max-w-lg max-h-[90vh] overflow-y-auto">
-        <div className="flex items-center justify-between px-6 py-4 border-b border-line">
-          <h2 className="font-display font-semibold text-ink">
-            {isEdit ? "Edit Buku" : "Tambah Buku"}
-          </h2>
-          <button onClick={onClose} className="text-muted hover:text-ink-soft text-xl leading-none">×</button>
-        </div>
+    <Dialog title={isEdit ? "Edit Buku" : "Tambah Buku"} onClose={onClose} busy={busy} width="max-w-2xl" footer={footer}>
+      <form id="book-form" onSubmit={handleSubmit} className="space-y-5">
 
-        <form onSubmit={handleSubmit} className="px-6 py-4 space-y-4">
-
-          {/* Cover */}
-          <div>
-            <label className="block text-xs font-medium text-muted mb-1">Cover</label>
-            <div className="flex gap-3 items-start">
-              {/* Preview */}
-              <div className="shrink-0 w-16 h-24 rounded-lg border border-line bg-surface overflow-hidden flex items-center justify-center">
-                {form.cover_url
-                  ? <img src={form.cover_url} alt="cover" className="w-full h-full object-cover" />
-                  : <span className="text-2xl">📚</span>
-                }
-              </div>
-              {/* Input area */}
-              <div className="flex-1 space-y-2">
-                <div className="flex gap-2">
-                  <input
-                    className={inp + " text-xs flex-1"}
-                    value={form.cover_url.startsWith("data:") ? "" : form.cover_url}
-                    onChange={(e) => set("cover_url", e.target.value)}
-                    placeholder="Paste URL gambar..."
-                  />
-                  <button
-                    type="button"
-                    onClick={() => fileInputRef.current?.click()}
-                    className="px-3 py-2 bg-sunken text-ink-soft text-xs rounded-lg hover:bg-sunken-hover transition-colors whitespace-nowrap"
-                    title="Pilih gambar dari file"
-                  >
-                    📁 File
-                  </button>
-                </div>
-                {form.cover_url && (
-                  <button
-                    type="button"
-                    onClick={() => set("cover_url", "")}
-                    className="text-xs text-muted hover:text-danger transition-colors"
-                  >
-                    × Hapus cover
-                  </button>
-                )}
-                {form.cover_url.startsWith("data:") && (
-                  <p className="text-xs text-success">✓ Gambar lokal tersimpan</p>
-                )}
-              </div>
-            </div>
-            {/* Hidden file input */}
-            <input
-              ref={fileInputRef}
-              type="file"
-              accept="image/*"
-              className="hidden"
-              onChange={handleFilePick}
+        {/* Sampul + data utama */}
+        <div className="flex gap-5">
+          <div className="shrink-0 w-28 space-y-2">
+            <Cover
+              url={form.cover_url || undefined}
+              title={form.series || form.title || "?"}
+              label={form.cover_url ? undefined : (form.volume || undefined)}
+              className="w-28 h-42 rounded-md border border-line"
+              initialClass="text-4xl"
             />
-          </div>
-
-          {/* Title */}
-          <div>
-            <label className="block text-xs font-medium text-muted mb-1">
-              Judul <span className="text-danger">*</span>
-            </label>
-            <input required className={inp} value={form.title}
-              placeholder={form.series ? `${form.series} ${form.volume}` : undefined}
-              onChange={(e) => handleTitleChange(e.target.value)} />
-          </div>
-
-          {/* Series + Volume */}
-          <div className="grid grid-cols-3 gap-3">
-            <div className="col-span-2">
-              <label className="block text-xs font-medium text-muted mb-1">Seri</label>
-              <input className={inp} value={form.series} list="series-names"
-                placeholder="Kosongkan kalau bukan seri"
-                onChange={(e) => { seriesTouched.current = true; set("series", e.target.value); }} />
-              <datalist id="series-names">
-                {seriesNames.map((n) => <option key={n} value={n} />)}
-              </datalist>
-            </div>
-            <div>
-              <label className="block text-xs font-medium text-muted mb-1">Volume</label>
-              <input type="number" min={0} step="any" className={inp} value={form.volume}
-                onChange={(e) => { volumeTouched.current = true; set("volume", e.target.value); }} />
-            </div>
-          </div>
-          {!isEdit && (!seriesTouched.current || !volumeTouched.current) && form.series && (
-            <p className="-mt-2 text-xs text-muted">Seri & volume diisi otomatis dari judul. Ubah kalau kurang tepat.</p>
-          )}
-
-          {/* Author + Publisher */}
-          <div className="grid grid-cols-2 gap-3">
-            <div>
-              <label className="block text-xs font-medium text-muted mb-1">Penulis</label>
-              <input className={inp} value={form.author}
-                onChange={(e) => set("author", e.target.value)} />
-            </div>
-            <div>
-              <label className="block text-xs font-medium text-muted mb-1">Penerbit</label>
-              <input className={inp} value={form.publisher}
-                onChange={(e) => set("publisher", e.target.value)} />
-            </div>
-          </div>
-
-          {/* Year + Pages + Genre */}
-          <div className="grid grid-cols-3 gap-3">
-            <div>
-              <label className="block text-xs font-medium text-muted mb-1">Tahun</label>
-              <input type="number" min={0} max={9999} className={inp} value={form.year}
-                onChange={(e) => set("year", e.target.value)} />
-            </div>
-            <div>
-              <label className="block text-xs font-medium text-muted mb-1">Halaman</label>
-              <input type="number" min={0} className={inp} value={form.pages}
-                onChange={(e) => set("pages", e.target.value)} />
-            </div>
-            <div>
-              <label className="block text-xs font-medium text-muted mb-1">Genre</label>
-              <input className={inp} value={form.genre}
-                onChange={(e) => set("genre", e.target.value)} />
-            </div>
-          </div>
-
-          {/* ISBN */}
-          <div>
-            <label className="block text-xs font-medium text-muted mb-1">ISBN</label>
-            <input className={inp} value={form.isbn} placeholder="e.g. 9786026383457"
-              onChange={(e) => set("isbn", e.target.value)} />
-          </div>
-
-          {/* Status + Rating */}
-          <div className="grid grid-cols-2 gap-3">
-            <div>
-              <label className="block text-xs font-medium text-muted mb-1">Status</label>
-              <select className={inp} value={form.status}
-                onChange={(e) => set("status", e.target.value as ReadStatus)}>
-                <option value="unread">Belum Dibaca</option>
-                <option value="reading">Sedang Dibaca</option>
-                <option value="finished">Selesai</option>
-              </select>
-            </div>
-            <div>
-              <label className="block text-xs font-medium text-muted mb-1">Rating</label>
-              <select className={inp} value={form.rating}
-                onChange={(e) => set("rating", e.target.value)}>
-                <option value="">Tidak ada</option>
-                {[1, 2, 3, 4, 5].map((n) => (
-                  <option key={n} value={n}>{"★".repeat(n)} ({n})</option>
-                ))}
-              </select>
-            </div>
-          </div>
-
-          {/* Notes */}
-          <div>
-            <label className="block text-xs font-medium text-muted mb-1">Catatan</label>
-            <textarea rows={3} className={inp + " resize-none"} value={form.notes}
-              onChange={(e) => set("notes", e.target.value)} />
-          </div>
-
-          {error && (
-            <p className="text-xs text-danger bg-danger-soft border border-danger-line rounded-lg px-3 py-2">
-              Gagal menyimpan: {error}
-            </p>
-          )}
-
-          <div className="flex gap-2 pt-2">
-            {isEdit && (
-              <button type="button" onClick={handleDelete} disabled={deleting || saving}
-                title={confirmDelete ? "Klik sekali lagi untuk menghapus" : "Hapus buku ini"}
-                className={`px-3 py-2 rounded-lg text-sm transition-colors disabled:opacity-60 ${
-                  confirmDelete
-                    ? "bg-danger-solid text-white hover:bg-danger-solid-hover font-medium"
-                    : "border border-danger-line text-danger hover:bg-danger-soft hover:text-danger"
-                }`}>
-                {deleting ? "Menghapus..." : confirmDelete ? "Yakin hapus?" : "🗑️ Hapus"}
+            <button
+              type="button"
+              onClick={() => fileInputRef.current?.click()}
+              className="w-full h-8 flex items-center justify-center gap-1.5 rounded-lg border border-line text-xs text-ink-soft hover:bg-sunken transition-colors"
+              title="Pilih gambar dari file"
+            >
+              <UploadIcon size={14} />
+              Pilih file
+            </button>
+            {form.cover_url && (
+              <button
+                type="button"
+                onClick={() => set("cover_url", "")}
+                className="w-full h-7 flex items-center justify-center gap-1 text-xs text-muted hover:text-danger transition-colors"
+              >
+                <CloseIcon size={12} />
+                Hapus sampul
               </button>
             )}
-            <button type="button" onClick={onClose}
-              className="flex-1 py-2 border border-line-strong text-muted rounded-lg text-sm hover:bg-sunken transition-colors">
-              Batal
-            </button>
-            <button type="submit" disabled={saving}
-              className="flex-1 py-2 bg-accent text-on-accent rounded-lg text-sm hover:bg-accent-hover transition-colors font-medium disabled:opacity-60 disabled:cursor-wait">
-              {saving ? "Menyimpan..." : isEdit ? "Simpan" : "Tambah"}
-            </button>
+            <input ref={fileInputRef} type="file" accept="image/*" className="hidden" onChange={handleFilePick} />
           </div>
-        </form>
-      </div>
-    </div>
+
+          <div className="flex-1 min-w-0 space-y-4">
+            <div>
+              <label htmlFor="bm-title" className={lbl}>
+                Judul <span className="text-danger">*</span>
+              </label>
+              <input id="bm-title" required autoFocus={!isEdit} className={inp + " font-display text-base"} value={form.title}
+                placeholder={form.series ? `${form.series} ${form.volume}` : undefined}
+                onChange={(e) => handleTitleChange(e.target.value)} />
+            </div>
+
+            <div className="grid grid-cols-4 gap-3">
+              <div className="col-span-3">
+                <label htmlFor="bm-series" className={lbl}>Seri</label>
+                <input id="bm-series" className={inp} value={form.series} list="series-names"
+                  placeholder="Kosongkan kalau bukan seri"
+                  onChange={(e) => { seriesTouched.current = true; set("series", e.target.value); }} />
+                <datalist id="series-names">
+                  {seriesNames.map((n) => <option key={n} value={n} />)}
+                </datalist>
+              </div>
+              <div>
+                <label htmlFor="bm-volume" className={lbl}>Volume</label>
+                <input id="bm-volume" type="number" min={0} step="any" className={inp} value={form.volume}
+                  onChange={(e) => { volumeTouched.current = true; set("volume", e.target.value); }} />
+              </div>
+            </div>
+            {!isEdit && (!seriesTouched.current || !volumeTouched.current) && form.series && (
+              <p className="-mt-2 text-xs text-muted">Seri & volume diisi otomatis dari judul. Ubah kalau kurang tepat.</p>
+            )}
+
+            <div className="grid grid-cols-2 gap-3">
+              <div>
+                <label htmlFor="bm-author" className={lbl}>Penulis</label>
+                <input id="bm-author" className={inp} value={form.author}
+                  onChange={(e) => set("author", e.target.value)} />
+              </div>
+              <div>
+                <label htmlFor="bm-publisher" className={lbl}>Penerbit</label>
+                <input id="bm-publisher" className={inp} value={form.publisher}
+                  onChange={(e) => set("publisher", e.target.value)} />
+              </div>
+            </div>
+          </div>
+        </div>
+
+        {/* URL sampul */}
+        <div>
+          <label htmlFor="bm-cover" className={lbl}>URL sampul</label>
+          <input id="bm-cover" className={inp} value={form.cover_url.startsWith("data:") ? "" : form.cover_url}
+            onChange={(e) => set("cover_url", e.target.value)}
+            placeholder={form.cover_url.startsWith("data:") ? "Memakai gambar dari file" : "Tempel URL gambar…"} />
+          {form.cover_url.startsWith("data:") && (
+            <p className="mt-1 flex items-center gap-1 text-xs text-success"><CheckIcon size={12} /> Gambar lokal tersimpan</p>
+          )}
+        </div>
+
+        {/* Status + rating */}
+        <div className="grid grid-cols-[1fr_auto] gap-x-6 gap-y-1 items-end">
+          <span className={lbl + " mb-0"}>Status</span>
+          <span className={lbl + " mb-0"}>Rating</span>
+          <div role="radiogroup" aria-label="Status" className="flex gap-1.5">
+            {statusOptions.map((o) => {
+              const active = form.status === o.value;
+              return (
+                <button key={o.value} type="button" role="radio" aria-checked={active}
+                  onClick={() => set("status", o.value)}
+                  className={`flex-1 h-10 px-3 rounded-lg border text-sm font-medium transition-colors ${
+                    active
+                      ? "bg-ink text-surface border-ink"
+                      : "text-ink-soft border-line hover:border-line-strong hover:text-ink"
+                  }`}>
+                  {o.label}
+                </button>
+              );
+            })}
+          </div>
+          <div className="h-10 flex items-center" onMouseLeave={() => setHoverRating(0)}>
+            {[1, 2, 3, 4, 5].map((n) => (
+              <button key={n} type="button"
+                onClick={() => set("rating", rating === n ? "" : String(n))}
+                onMouseEnter={() => setHoverRating(n)}
+                aria-label={`${n} bintang`}
+                aria-pressed={rating === n}
+                title={rating === n ? "Klik lagi untuk menghapus rating" : `${n} bintang`}
+                className={`w-8 h-10 text-2xl leading-none transition-colors ${n <= shownRating ? "text-star" : "text-line-strong hover:text-muted"}`}>
+                ★
+              </button>
+            ))}
+          </div>
+        </div>
+
+        {/* Detail */}
+        <div className="grid grid-cols-4 gap-3">
+          <div>
+            <label htmlFor="bm-year" className={lbl}>Tahun</label>
+            <input id="bm-year" type="number" min={0} max={9999} className={inp} value={form.year}
+              onChange={(e) => set("year", e.target.value)} />
+          </div>
+          <div>
+            <label htmlFor="bm-pages" className={lbl}>Halaman</label>
+            <input id="bm-pages" type="number" min={0} className={inp} value={form.pages}
+              onChange={(e) => set("pages", e.target.value)} />
+          </div>
+          <div className="col-span-2">
+            <label htmlFor="bm-genre" className={lbl}>Genre</label>
+            <input id="bm-genre" className={inp} value={form.genre}
+              onChange={(e) => set("genre", e.target.value)} />
+          </div>
+        </div>
+
+        <div>
+          <label htmlFor="bm-isbn" className={lbl}>ISBN</label>
+          <input id="bm-isbn" className={inp} value={form.isbn} placeholder="mis. 9786026383457"
+            onChange={(e) => set("isbn", e.target.value)} />
+        </div>
+
+        <div>
+          <label htmlFor="bm-notes" className={lbl}>Catatan</label>
+          <textarea id="bm-notes" rows={3} className={inp + " h-auto py-2 resize-none"} value={form.notes}
+            onChange={(e) => set("notes", e.target.value)} />
+        </div>
+
+        {error && (
+          <p className="text-sm text-danger bg-danger-soft border border-danger-line rounded-lg px-3 py-2">
+            Gagal menyimpan: {error}
+          </p>
+        )}
+      </form>
+    </Dialog>
   );
 }
