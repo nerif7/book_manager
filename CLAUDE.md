@@ -13,7 +13,7 @@ Repo: <https://github.com/nerif7/tsundoku> · Folder kerja lokal: `E:\Private_pr
 |---|---|---|
 | Framework | Tauri 2 | Ringan (Rust backend), bundle kecil, performa native |
 | UI | React + TypeScript | Ekosistem luas, familiar, bisa pakai component library |
-| Styling | Tailwind CSS | Utility-first, cepat prototyping |
+| Styling | Tailwind CSS v4 + token tema | Utility-first; semua warna lewat token tema Washi di `src/index.css` (lihat Panduan Kerja → Tema) |
 | Database | SQLite via `rusqlite` (Tauri command) | Lokal, ringan, tidak perlu server |
 | State management | Zustand | Minimal boilerplate dibanding Redux |
 | Input data | Manual (form) | Lookup otomatis sudah dicoba & dibatalkan, lihat "Keputusan: Input Manual" |
@@ -26,7 +26,7 @@ Repo: <https://github.com/nerif7/tsundoku> · Folder kerja lokal: `E:\Private_pr
 - [x] ~~Tambah buku via ISBN lookup otomatis~~ — dibatalkan, diganti input manual
 - [x] Tambah buku manual (ISBN opsional)
 - [x] List koleksi buku dengan cover art (URL atau file lokal), tampilan list & grid
-- [x] Edit & hapus buku (hapus dengan konfirmasi dua klik: ikon 🗑️ di tampilan list, dan tombol "Hapus" di form edit untuk semua tampilan)
+- [x] Edit & hapus buku (hapus dengan konfirmasi dua klik: ikon tempat sampah di tampilan list, dan tombol "Hapus" di form edit untuk semua tampilan)
 - [x] Status baca: `Belum Dibaca` / `Sedang Dibaca` / `Selesai`
 - [x] Search & filter koleksi
 
@@ -40,7 +40,7 @@ Repo: <https://github.com/nerif7/tsundoku> · Folder kerja lokal: `E:\Private_pr
 ### Phase 3 (nice to have)
 - [x] Export koleksi ke JSON & CSV + backup (lihat Progress 2026-12-14)
 - [x] Import dari JSON atau backup `.db` + pulihkan dari backup (import CSV sengaja tidak dibuat: CSV hanya untuk Excel/Sheets)
-- [x] ~~Dark mode~~ — UI memang sudah gelap dari awal
+- [x] Mode terang & gelap — tema Washi, ikut pengaturan sistem atau tombol di header (2026-12-16)
 
 ### Status per 2026-12-14
 Aplikasi dianggap cukup lengkap untuk dipakai sehari-hari. Rencana berikutnya **belum diprioritaskan** — dipakai dulu beberapa waktu, lalu dibahas lagi.
@@ -72,7 +72,7 @@ Fitur untuk koleksi LN:
 Teknis:
 7. **GitHub Actions** — `cargo test` + `npx tsc --noEmit` otomatis setiap push (runner Linux butuh `libwebkit2gtk-4.1-dev` dkk.).
 8. **GitHub Releases** — exe hasil build per versi diunggah, ada riwayat & bisa kembali ke versi lama.
-9. **Shortcut keyboard** — `Ctrl+N` tambah buku, `/` cari, `Esc` tutup form.
+9. **Shortcut keyboard** — `Ctrl+N` tambah buku, `/` cari. (`Esc` tutup dialog sudah ada sejak 2026-12-16.)
 
 Usulan urutan kalau dilanjutkan: ⭐ backup harian + folder kedua (lihat "Ditunda"), lalu pilih dari 4–9.
 
@@ -93,14 +93,21 @@ Form fields: Cover (URL atau file), Judul*, Seri, Volume, Penulis, Penerbit, Tah
 ```
 tsundoku/
 ├── src/                      # React frontend
-│   ├── App.tsx               # Layout utama, banner error, pilih tampilan list/grid/seri/detail seri
+│   ├── App.tsx               # Layout utama, banner error, pilih tampilan seri (default)/list/grid/detail seri
+│   ├── main.tsx              # Entry: import font (@fontsource), initTheme(), render App
+│   ├── index.css             # Tema Washi: token warna terang/gelap, font, radius (satu-satunya tempat warna)
 │   ├── types.ts              # Book, BookFormData, ReadStatus, SortKey
 │   ├── components/           # BookCard, BookGridCard, BookModal, Toolbar, StatsBar, StatusBadge
-│   ├── components/SeriesView.tsx  # Tampilan per seri + tombol "+ Vol. N"
+│   ├── components/Dialog.tsx # Kerangka dialog bersama (judul, tutup, Esc, footer)
+│   ├── components/Cover.tsx  # Sampul buku + sampul pengganti (warna & inisial/nomor volume)
+│   ├── components/icons.tsx  # Ikon SVG bersama (jangan pakai emoji di UI)
+│   ├── components/Logo.tsx, ThemeToggle.tsx  # Logo header (ikut tema), tombol terang/gelap
+│   ├── components/SeriesView.tsx  # Tampilan "rak": satu rak per seri + rak bertingkat "Tanpa seri", slot "+ Vol. N"
 │   ├── components/SeriesDetail.tsx  # Grid satu seri (dibuka dari SeriesView)
 │   ├── components/DataMenu.tsx, ImportDialog.tsx, RestoreDialog.tsx  # Menu Data, ringkasan import, konfirmasi pulihkan
 │   ├── lib/series.ts         # Deteksi seri/volume dari judul (kembar dengan series.rs)
 │   ├── lib/dataApi.ts        # Pembungkus command backup/export/import
+│   ├── lib/theme.ts          # Mode terang/gelap: ikut sistem, pilihan manual disimpan di localStorage
 │   └── store/bookStore.ts    # Zustand store + useFilteredBooks (filter & sort di client)
 ├── public/icon.svg           # Ikon (favicon & logo header), salinan icon-source.svg
 ├── src-tauri/                # Rust backend
@@ -239,7 +246,7 @@ Pertama kali dijalankan di Linux (Ubuntu 26.04): semua dependency Tauri sudah ad
 **Identitas aplikasi → "Tsundoku"** (Rencana & ide no. 1)
 - [x] Nama dipilih user dari 15 usulan: *tsundoku* (積ん読) = menumpuk buku yang belum dibaca
 - [x] `productName`, judul jendela, header, `<title>`: "Tsundoku". Paket Cargo `tauri-app` → `tsundoku` (exe `tsundoku.exe`), lib `tsundoku_lib`, paket npm `tsundoku`
-- [x] Ikon baru: tiga buku berdiri + satu buku bersandar di rak, warna indigo di latar slate (sesuai tema UI). Semua ukuran dibuat dengan `tauri icon`. Ikon juga dipakai sebagai favicon & logo di header
+- [x] Ikon baru: tiga buku berdiri + satu buku bersandar di rak, warna indigo di latar slate (sesuai tema UI saat itu; diganti warna Washi 2026-12-16). Semua ukuran dibuat dengan `tauri icon`. Ikon juga dipakai sebagai favicon & logo di header
 - [x] Nomor versi tampil kecil di sebelah nama di header
 - [x] Versi dinaikkan 0.1.0 → **0.2.0** (rilis pertama dengan nama Tsundoku)
 - [x] Tag git `v0.2.0` (annotated) di commit ini; mulai sekarang setiap versi diberi tag `vX.Y.Z`
@@ -248,6 +255,20 @@ Pertama kali dijalankan di Linux (Ubuntu 26.04): semua dependency Tauri sudah ad
 - Sengaja tidak diganti: `identifier` `com.bookmanager.app`, field `app` di export JSON, env var tes `BOOK_MANAGER_TEST_DB*`
 - [x] Repo GitHub di-rename user `book_manager` → `tsundoku` (URL lama dialihkan GitHub). Remote lokal: `git remote set-url origin git@github.com:nerif7/tsundoku.git` (Linux sudah; Windows perlu dijalankan sendiri)
 - **Saat memperbarui versi standalone di Windows**: taruh `tsundoku.exe` di `E:\dist\Personal Library\` lalu hapus `tauri-app.exe` yang lama. `books.db` & `backup/` tetap di tempatnya, jadi data tidak hilang. Shortcut lama yang menunjuk ke `tauri-app.exe` perlu dibuat ulang
+
+### 2026-12-16
+Repo lokal Windows diperbarui ke `v0.2.0`, remote diganti ke `tsundoku`, folder lokal di-rename `E:\Private_project\tsundoku`. Setelah rename folder, `cargo clean` di `src-tauri` diperlukan (cache build menyimpan path lama). `npm audit fix` → 0 kerentanan.
+
+**Redesign tampilan → tema "Washi"** (branch `redesign`)
+- 4 arah tema dibuat sebagai preview (Perpustakaan hangat, Washi, Minimalis modern, Slate dipoles); user memilih **Washi**: kertas washi + tinta sumi + aksen vermilion, sudut tajam
+- [x] Token tema: semua kelas warna Tailwind langsung (`bg-slate-800`, `text-indigo-400`, ...) diganti token (`bg-surface`, `text-muted`, `bg-accent`, `text-danger`, ...). Palet terang & gelap hanya di `src/index.css`
+- [x] Mode terang/gelap: default ikut sistem; tombol bulan/matahari di header menyimpan pilihan (`localStorage`, kunci `tsundoku-theme`). `initTheme()` dipanggil sebelum render supaya tidak ada kilatan warna
+- [x] Font: Zen Kaku Gothic New (teks) + Shippori Mincho (judul, kelas `font-display`) via `@fontsource`, dibundel lokal, **hanya subset Latin** (±120 KB; subset Jepang ±87 MB). Huruf Jepang memakai font bawaan Windows (Yu Mincho / Yu Gothic)
+- [x] Header lebih tipis, logo ikut tema, 積読 di samping judul; statistik jadi 5 kartu + progress bar; toolbar dalam satu kartu dengan filter pill dan ikon tampilan
+- [x] Kartu buku: ikon SVG edit/hapus, badge "Belum Dibaca" hanya bergaris tepi, sampul pengganti (juga saat URL sampul mati)
+- [x] **Tampilan Seri jadi "rak buku"** dan jadi tampilan default saat aplikasi dibuka: satu rak per seri (volume berjajar, bisa digeser ke samping), garis hijau = selesai, pita emas = sedang dibaca, slot "+ Vol. N" di ujung rak; buku tanpa seri di rak bertingkat
+- [x] Form buku & dialog: kerangka `Dialog` bersama (Esc menutup), form lebih lebar dengan sampul di kiri, status = tombol pilihan, rating = bintang yang bisa diklik
+- [x] Ikon aplikasi diganti warna Washi; semua emoji di UI diganti ikon SVG; `src/App.css` (sisa template, tidak di-import) dihapus
 
 ---
 
@@ -260,7 +281,10 @@ Pertama kali dijalankan di Linux (Ubuntu 26.04): semua dependency Tauri sudah ad
 - **Cek sebelum commit**: `npx tsc --noEmit`, `npm run build`, `cargo check` / `cargo test` di `src-tauri`, lalu coba `npm run tauri dev`. Uji dengan DB asli (pada salinan): `BOOK_MANAGER_TEST_DB=<path> cargo test -- --ignored --nocapture` (tambahkan `BOOK_MANAGER_TEST_DB_OLD=<db lama>` untuk menguji pulihkan dari schema lama).
 - **Backup**: folder `backup/` di sebelah `books.db`. Pulihkan lewat Data → Pulihkan dari backup; kalau aplikasi tidak bisa dibuka sama sekali, tutup aplikasi lalu salin file backup menimpa `books.db`. Sebelum mengubah DB secara manual, pakai Data → Backup sekarang.
 - **Format export JSON**: kalau struktur file berubah, naikkan `EXPORT_FORMAT_VERSION` di `data.rs`; file dengan versi lebih tinggi ditolak oleh aplikasi versi lama.
-- **Ikon**: sumbernya `src-tauri/icons/icon-source.svg`. Setelah mengubahnya, jalankan `npx tauri icon src-tauri/icons/icon-source.svg`, hapus folder `android/` & `ios/` yang ikut dibuat, lalu salin SVG ke `public/icon.svg` (favicon & logo di header, tanpa baris komentar).
+- **Tema & warna**: jangan menulis warna Tailwind langsung (`bg-slate-800`, `text-red-400`, hex di `style`). Pakai token yang ada (`paper`, `surface`, `sunken`, `line`, `ink`, `ink-soft`, `muted`, `accent`, `danger`/`success`/`info`/`warn` + varian `-soft`/`-solid`/`-line`, `star`, `cover-1..4`, `shelf`, `ribbon`). Token baru: tambahkan di **tiga** tempat di `src/index.css` — blok `:root` (terang), `:root[data-theme="dark"]` (gelap), dan `@theme inline`. Cek di kedua mode. Kontras teks minimal 4.5:1.
+- **Font**: judul pakai kelas `font-display` (Shippori Mincho), selain itu otomatis Zen Kaku Gothic New. Ketebalan baru → import file `latin-<berat>.css` + `latin-ext-<berat>.css` di `main.tsx`; jangan import `index.css` / subset `japanese` dari `@fontsource` (puluhan MB).
+- **Ikon UI**: tambahkan di `src/components/icons.tsx`, jangan pakai emoji atau simbol teks (×, ▾, ☰).
+- **Ikon**: sumbernya `src-tauri/icons/icon-source.svg`. Setelah mengubahnya, jalankan `npx tauri icon src-tauri/icons/icon-source.svg`, hapus folder `android/` & `ios/` yang ikut dibuat, lalu salin SVG ke `public/icon.svg` (favicon, tanpa baris komentar). Logo di header adalah komponen `Logo.tsx` yang warnanya ikut tema, jadi ubah juga bentuknya di sana kalau ikonnya diganti.
 - **Versi**: ubah di `tauri.conf.json`, `Cargo.toml`, dan `package.json` (+ `package-lock.json`) bersamaan, lalu beri tag git `vX.Y.Z` pada commit-nya. Header membaca versi lewat `getVersion()` (dari `tauri.conf.json`), jadi di browser biasa (`npm run dev` tanpa Tauri) versi tidak tampil.
 - **Line ending**: file di repo disimpan LF (kecuali yang lama). Peringatan "LF will be replaced by CRLF" di Windows aman diabaikan.
 - **Database standalone (dipakai sehari-hari)**: `E:\dist\Personal Library\books.db`, di sebelah exe aplikasi (`tsundoku.exe`; sebelum 2026-12-15 `tauri-app.exe`). Update = timpa exe saja, jangan hapus folder. `books.db` dicari di folder exe, jadi nama exe bebas diganti asal foldernya sama. Ubah data hanya saat aplikasi tertutup, dan simpan salinan sebelumnya.

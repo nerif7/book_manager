@@ -15,6 +15,7 @@ import { StatsBar } from "./components/StatsBar";
 import { Toolbar, type ViewMode } from "./components/Toolbar";
 import { ThemeToggle } from "./components/ThemeToggle";
 import { Logo } from "./components/Logo";
+import { BooksIcon, CloseIcon, PlusIcon } from "./components/icons";
 
 export default function App() {
   const { fetchBooks, loading, error, clearError, books: allBooks } = useBookStore();
@@ -83,18 +84,20 @@ export default function App() {
         </div>
       </header>
 
-      <main className="max-w-4xl mx-auto px-4 py-6">
+      <main className="max-w-5xl mx-auto px-4 py-6">
         {error && (
           <div className="mb-4 flex items-start justify-between gap-3 text-sm text-danger bg-danger-soft border border-danger-line rounded-lg px-4 py-2">
             <span>{error}</span>
-            <button onClick={clearError} className="text-danger hover:text-danger leading-none" title="Tutup">×</button>
+            <button onClick={clearError} className="shrink-0 -mr-2 w-7 h-7 flex items-center justify-center rounded opacity-70 hover:opacity-100" title="Tutup" aria-label="Tutup">
+              <CloseIcon size={14} />
+            </button>
           </div>
         )}
         <StatsBar />
         <Toolbar onAdd={() => openAdd()} viewMode={viewMode} onViewChange={changeView} />
 
         {loading ? (
-          <div className="text-center py-16 text-muted">Memuat koleksi...</div>
+          <div className="text-center py-16 text-muted">Memuat koleksi…</div>
         ) : viewMode === "series" && openSeries ? (
           <SeriesDetail
             name={openSeries}
@@ -104,9 +107,21 @@ export default function App() {
             onAddNext={openAdd}
           />
         ) : allBooks.length === 0 ? (
-          <div className="text-center py-16">
-            <p className="text-4xl mb-3">📚</p>
-            <p className="text-muted text-sm">Belum ada buku. Klik "+ Tambah Buku" untuk mulai.</p>
+          <div className="flex flex-col items-center text-center py-16 gap-3">
+            <div className="w-16 h-16 rounded-full bg-sunken border border-line flex items-center justify-center text-muted">
+              <BooksIcon size={28} />
+            </div>
+            <div>
+              <p className="font-display text-lg font-bold text-ink">Raknya masih kosong</p>
+              <p className="text-muted text-sm">Tambahkan buku pertamamu untuk mulai menyusun koleksi.</p>
+            </div>
+            <button
+              onClick={() => openAdd()}
+              className="mt-1 h-10 flex items-center gap-2 px-4 bg-accent text-on-accent rounded-lg text-sm font-medium hover:bg-accent-hover transition-colors"
+            >
+              <PlusIcon />
+              Tambah Buku
+            </button>
           </div>
         ) : books.length === 0 ? (
           <div className="text-center py-16 text-muted text-sm">
@@ -176,7 +191,9 @@ export default function App() {
           }`}
         >
           <span className="break-all">{notice.text}</span>
-          <button onClick={() => setNotice(null)} className="opacity-70 hover:opacity-100 leading-none" title="Tutup">×</button>
+          <button onClick={() => setNotice(null)} className="shrink-0 -mr-2 -mt-0.5 w-7 h-7 flex items-center justify-center rounded opacity-70 hover:opacity-100" title="Tutup" aria-label="Tutup">
+            <CloseIcon size={14} />
+          </button>
         </div>
       )}
 
