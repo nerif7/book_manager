@@ -1,7 +1,8 @@
+import type { ReactNode } from "react";
 import type { Book, BookFormData } from "../types";
 import { formatVolume } from "../lib/series";
-import { BookGridCard } from "./BookGridCard";
 import { Cover } from "./Cover";
+import { ChevronRightIcon, PlusIcon } from "./icons";
 
 interface Props {
   /** Buku yang lolos search/filter — menentukan seri mana yang tampil. */
@@ -19,16 +20,16 @@ export interface SeriesGroup {
   volumes: Book[];
 }
 
-export const chipClass: Record<Book["status"], string> = {
-  finished: "bg-success-solid text-white hover:bg-success-solid-hover",
-  reading: "bg-info-solid text-white hover:bg-info-solid-hover",
-  unread: "bg-sunken text-ink-soft border border-line hover:bg-sunken-hover",
-};
-
 export const statusLabel: Record<Book["status"], string> = {
   finished: "Selesai",
   reading: "Sedang dibaca",
   unread: "Belum dibaca",
+};
+
+const statusBar: Record<Book["status"], string> = {
+  finished: "bg-success",
+  reading: "bg-ribbon",
+  unread: "bg-transparent",
 };
 
 function groupBySeries(allBooks: Book[], visible: Book[]): SeriesGroup[] {
@@ -63,84 +64,151 @@ export function nextVolumePreset(g: SeriesGroup): Partial<BookFormData> {
   };
 }
 
+/** Satu buku berdiri di rak. `colorKey` menyamakan warna sampul pengganti satu seri. */
+function ShelfBook({ book, colorKey, label, onEdit }: {
+  book: Book;
+  colorKey: string;
+  label?: string;
+  onEdit: (b: Book) => void;
+}) {
+  return (
+    <button
+      onClick={() => onEdit(book)}
+      title={`${book.title} — ${statusLabel[book.status]}`}
+      aria-label={`${book.title}, ${statusLabel[book.status]}`}
+      className="group shrink-0 w-[84px] flex flex-col gap-1.5 rounded-sm focus:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+    >
+      <div className="relative w-[84px] h-[126px] transition-transform duration-200 group-hover:-translate-y-1">
+        <Cover
+          url={book.cover_url}
+          title={colorKey}
+          label={label}
+          className="w-full h-full rounded-[2px_3px_3px_2px] shadow-[0_1px_3px_rgb(0_0_0/0.25)]"
+          initialClass="text-3xl"
+        />
+        {/* garis punggung buku di atas gambar sampul */}
+        <span aria-hidden="true" className="absolute inset-y-0 left-0 w-1 bg-black/20 rounded-l-[2px]" />
+        {book.status === "reading" && (
+          <span
+            aria-hidden="true"
+            className="absolute top-0 right-2.5 w-3 h-[22px] bg-ribbon shadow-sm [clip-path:polygon(0_0,100%_0,100%_100%,50%_75%,0_100%)]"
+          />
+        )}
+      </div>
+      <span aria-hidden="true" className={`h-[3px] rounded-full ${statusBar[book.status]}`} />
+    </button>
+  );
+}
+
+/**
+ * Rak bertingkat untuk buku lepas: buku mengalir ke baris berikutnya, dan tiap
+ * baris punya papan rak sendiri (digambar dengan background berulang).
+ * Satu baris = buku 126px + jarak 6px + garis status 3px = 135px, lalu papan 10px.
+ */
+function WrapShelf({ children }: { children: ReactNode }) {
+  return (
+    <div
+      className="flex flex-wrap items-end gap-x-3 gap-y-[30px] px-4 pb-[10px]"
+      style={{
+        backgroundImage:
+          "repeating-linear-gradient(to bottom, transparent 0 135px, var(--shelf) 135px 145px, transparent 145px 165px)",
+      }}
+    >
+      {children}
+    </div>
+  );
+}
+
+/** Papan rak + buku-buku di atasnya. Bisa digeser ke samping kalau penuh. */
+function Shelf({ children }: { children: ReactNode }) {
+  return (
+    <div className="px-4">
+      <div className="flex items-end gap-3 overflow-x-auto pt-2">{children}</div>
+      <div aria-hidden="true" className="h-2.5 -mx-4 bg-shelf rounded-sm shadow-[0_6px_10px_-6px_rgb(0_0_0/0.35)]" />
+    </div>
+  );
+}
+
 export function SeriesView({ books, allBooks, onEdit, onAddNext, onOpenSeries }: Props) {
   const groups = groupBySeries(allBooks, books);
   const standalone = books.filter((b) => !b.series);
 
   return (
-    <div className="space-y-6">
-      {groups.length > 0 && (
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-          {groups.map((g) => {
-            const finished = g.volumes.filter((b) => b.status === "finished").length;
-            const pct = Math.round((finished / g.volumes.length) * 100);
-            const last = g.volumes[g.volumes.length - 1];
-            const cover = [...g.volumes].reverse().find((b) => b.cover_url)?.cover_url;
-            return (
-              <div
-                key={g.name}
-                role="button"
-                tabIndex={0}
-                title={`Buka seri ${g.name}`}
-                onClick={() => onOpenSeries(g.name)}
-                onKeyDown={(e) => (e.key === "Enter" || e.key === " ") && (e.preventDefault(), onOpenSeries(g.name))}
-                className="bg-surface rounded-lg border border-line p-3 flex gap-4 cursor-pointer hover:border-line-strong transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-accent"
-              >
-                <Cover url={cover} title={g.name} className="shrink-0 w-14 h-20 rounded-md" initialClass="text-xl" />
+    <div className="space-y-8">
+      <div className="flex items-center gap-4 text-xs text-muted" aria-hidden="true">
+        <span className="flex items-center gap-1.5"><span className="w-3.5 h-[3px] rounded-full bg-success" />Selesai</span>
+        <span className="flex items-center gap-1.5">
+          <span className="w-2 h-3 bg-ribbon [clip-path:polygon(0_0,100%_0,100%_100%,50%_75%,0_100%)]" />Sedang dibaca
+        </span>
+        <span className="flex items-center gap-1.5"><span className="w-3.5 h-[3px] rounded-full bg-line-strong" />Belum dibaca</span>
+      </div>
 
-                <div className="flex-1 min-w-0">
-                  <div className="flex items-start justify-between gap-2">
-                    <h3 className="font-display font-semibold text-ink text-base leading-snug line-clamp-2">{g.name}</h3>
-                    <span className="text-xs text-muted whitespace-nowrap">
-                      {finished}/{g.volumes.length} selesai
-                    </span>
-                  </div>
-                  <p className="text-xs text-muted mt-0.5 truncate">
-                    {last.author ? `${last.author} · ` : ""}{g.volumes.length} vol
-                  </p>
+      {groups.map((g) => {
+        const finished = g.volumes.filter((b) => b.status === "finished").length;
+        const pct = Math.round((finished / g.volumes.length) * 100);
+        const last = g.volumes[g.volumes.length - 1];
+        const nextVol = Math.floor(last.volume ?? 0) + 1;
+        const authors = [...new Set(g.volumes.map((b) => b.author).filter(Boolean))].join(", ");
 
-                  <div className="h-1 bg-sunken rounded-full overflow-hidden mt-2">
-                    <div className="h-full bg-accent" style={{ width: `${pct}%` }} />
-                  </div>
-
-                  {/* Klik nomor volume = edit buku itu, bukan buka seri */}
-                  <div className="flex flex-wrap gap-1 mt-2" onClick={(e) => e.stopPropagation()} onKeyDown={(e) => e.stopPropagation()}>
-                    {g.volumes.map((b) => (
-                      <button
-                        key={b.id}
-                        onClick={() => onEdit(b)}
-                        title={`${b.title} — ${statusLabel[b.status]}`}
-                        className={`min-w-6 h-6 px-1 rounded text-xs transition-colors ${chipClass[b.status]}`}
-                      >
-                        {b.volume != null ? formatVolume(b.volume) : "?"}
-                      </button>
-                    ))}
-                    <button
-                      onClick={() => onAddNext(nextVolumePreset(g))}
-                      title="Tambah volume berikutnya"
-                      className="h-6 px-2 rounded text-xs border border-dashed border-line-strong text-muted hover:text-accent hover:border-accent transition-colors"
-                    >
-                      + Vol. {Math.floor(last.volume ?? 0) + 1}
-                    </button>
-                  </div>
-                </div>
+        return (
+          <section key={g.name} aria-label={g.name}>
+            <div className="flex items-end justify-between gap-4 px-1 pb-2">
+              <div className="min-w-0">
+                <h2 className="font-display text-lg font-bold text-ink leading-snug truncate">{g.name}</h2>
+                <p className="text-sm text-muted truncate">
+                  {[authors, `${g.volumes.length} volume`].filter(Boolean).join(" · ")}
+                </p>
               </div>
-            );
-          })}
-        </div>
-      )}
+              <div className="shrink-0 flex items-center gap-3">
+                <span className="text-sm text-muted">{finished}/{g.volumes.length} selesai</span>
+                <div className="w-24 h-1 bg-sunken border border-line rounded-full overflow-hidden" aria-hidden="true">
+                  <div className="h-full bg-accent" style={{ width: `${pct}%` }} />
+                </div>
+                <button
+                  onClick={() => onOpenSeries(g.name)}
+                  className="h-8 flex items-center gap-1 pl-2.5 pr-1.5 rounded-lg text-sm text-ink-soft hover:text-ink hover:bg-sunken transition-colors"
+                >
+                  Buka seri
+                  <ChevronRightIcon size={14} />
+                </button>
+              </div>
+            </div>
+
+            <Shelf>
+              {g.volumes.map((b) => (
+                <ShelfBook
+                  key={b.id}
+                  book={b}
+                  colorKey={g.name}
+                  label={b.volume != null ? formatVolume(b.volume) : "?"}
+                  onEdit={onEdit}
+                />
+              ))}
+              <button
+                onClick={() => onAddNext(nextVolumePreset(g))}
+                title="Tambah volume berikutnya"
+                className="shrink-0 w-[84px] h-[126px] mb-[9px] flex flex-col items-center justify-center gap-1 rounded-sm border border-dashed border-line-strong text-sm text-muted hover:text-accent hover:border-accent transition-colors"
+              >
+                <PlusIcon size={18} />
+                Vol. {nextVol}
+              </button>
+            </Shelf>
+          </section>
+        );
+      })}
 
       {standalone.length > 0 && (
-        <div>
-          <h2 className="text-xs font-medium text-muted uppercase tracking-wide mb-2">
-            Tanpa seri · {standalone.length} buku
-          </h2>
-          <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-5 gap-3">
-            {standalone.map((b) => (
-              <BookGridCard key={b.id} book={b} onEdit={onEdit} />
-            ))}
+        <section aria-label="Tanpa seri">
+          <div className="px-1 pb-2">
+            <h2 className="font-display text-lg font-bold text-ink leading-snug">Tanpa seri</h2>
+            <p className="text-sm text-muted">{standalone.length} buku</p>
           </div>
-        </div>
+          <WrapShelf>
+            {standalone.map((b) => (
+              <ShelfBook key={b.id} book={b} colorKey={b.title} onEdit={onEdit} />
+            ))}
+          </WrapShelf>
+        </section>
       )}
     </div>
   );

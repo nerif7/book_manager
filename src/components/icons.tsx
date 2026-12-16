@@ -38,6 +38,10 @@ export const ChevronLeftIcon = (p: IconProps) => (
   <Icon {...p}><path d="M15 18l-6-6 6-6" /></Icon>
 );
 
+export const ChevronRightIcon = (p: IconProps) => (
+  <Icon {...p}><path d="M9 18l6-6-6-6" /></Icon>
+);
+
 export const BooksIcon = (p: IconProps) => (
   <Icon {...p}><path d="M4 19V5a1 1 0 0 1 1-1h3a1 1 0 0 1 1 1v14M9 19V8a1 1 0 0 1 1-1h3a1 1 0 0 1 1 1v11M14.5 9.5l2.8-.8a1 1 0 0 1 1.2.7l2.6 9.5M3 20h18" /></Icon>
 );

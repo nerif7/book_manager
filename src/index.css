@@ -64,6 +64,10 @@
   --cover-2: #26313d;
   --cover-3: #5f6b53;
   --cover-4: #8c7040;
+
+  /* Rak buku (tampilan Seri) */
+  --shelf: #d9cfbd;
+  --ribbon: #d9a23a;         /* pita pembatas = sedang dibaca */
 }
 
 /* Gelap: tinta sumi */
@@ -116,6 +120,9 @@
   --cover-2: #3a4756;
   --cover-3: #5f6b53;
   --cover-4: #8c7040;
+
+  --shelf: #3a3530;
+  --ribbon: #e0b04a;
 }
 
 /* Font: Zen Kaku Gothic New untuk teks, Shippori Mincho untuk judul (kelas font-display) */
@@ -178,6 +185,9 @@
   --color-cover-2: var(--cover-2);
   --color-cover-3: var(--cover-3);
   --color-cover-4: var(--cover-4);
+
+  --color-shelf: var(--shelf);
+  --color-ribbon: var(--ribbon);
 }
 
 html,
